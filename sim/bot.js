@@ -12,7 +12,7 @@ global.document = { getElementById: id => els[id] || (els[id] = el()), querySele
 global.location = { protocol:'file:', hash:'', reload(){} };
 global.alert = () => {}; global.confirm = () => true;
 const G = new Function(src + `
-return { get S(){return S}, set S(v){S=v}, newPlayer, startTurn, npcRun, smartMoveset, MOVES, OPENERS, HEROES, RULES, shuffle, buildDeck, rnd, rc, ix, inb, KING };`)();
+return { get S(){return S}, set S(v){S=v}, newPlayer, startTurn, npcRun, smartMoveset, botDraftMoveset, NPC, MOVES, OPENERS, HEROES, RULES, shuffle, buildDeck, rnd, rc, ix, inb, KING };`)();
 const errors = []; process.on('unhandledRejection', e => errors.push(String(e && e.stack || e)));
 const args = process.argv.slice(2); const N = +args[0] || 200;
 G.RULES.fx = false;
@@ -22,7 +22,8 @@ const stats = { games:0, len:[], moveIn:{}, moveWin:{}, trait:{}, traitWin:{}, t
 (async () => {
   const ids = Object.keys(G.MOVES); const traits = Object.keys(G.HEROES);
   for (let g = 0; g < N; g++) {
-    const pl = [0, 1].map(s => G.newPlayer('P' + s, traits[G.rnd(3)], (G.RULES.trueRandom ? G.shuffle([...ids]).slice(0, 5) : G.smartMoveset(5)), s, G.OPENERS[G.rnd(5)]));
+    G.NPC.levels = [+(G.RULES.lv0 || 1), +(G.RULES.lv1 || 1)];
+    const pl = [0, 1].map(s => G.newPlayer('P' + s, traits[G.rnd(3)], (G.RULES.trueRandom ? G.shuffle([...ids]).slice(0, 5) : G.NPC.levels[s] >= 2 && G.RULES.draft !== false ? G.botDraftMoveset(5, G.NPC.levels[s] >= 3 ? 400 : 6) : G.smartMoveset(5)), s, G.OPENERS[G.rnd(5)]));
     G.S = { players:pl, cur:G.rnd(2), turn:1, deck:G.buildDeck(), discard:[], lobbed:[], arena:null, log:[], winner:null };
     const first = G.S.cur;
     G.startTurn();
@@ -44,6 +45,7 @@ const stats = { games:0, len:[], moveIn:{}, moveWin:{}, trait:{}, traitWin:{}, t
     if (G.S.log.some(l => l.includes('BRICKED'))) { stats.bricked++; const lo = pl[1 - G.S.winner]; const [r, c] = G.rc(lo.pos);
       G.KING.forEach(([dr, dc]) => { if (!G.inb(r + dr, c + dc)) stats.brickBy.edge++; else if (lo.towers[G.ix(r + dr, c + dc)]) stats.brickBy.ownTowers++; else stats.brickBy.hazards++; }); }
     if (G.S.winner === first) stats.firstWin++;
+    stats.seatWin = stats.seatWin || [0, 0]; stats.seatWin[G.S.winner]++;
     pl.forEach((p, s) => { const w = G.S.winner === s ? 1 : 0;
       p.moves.forEach(id => { stats.moveIn[id] = (stats.moveIn[id] || 0) + 1; stats.moveWin[id] = (stats.moveWin[id] || 0) + w; });
       stats.trait[p.trait] = (stats.trait[p.trait] || 0) + 1; stats.traitWin[p.trait] = (stats.traitWin[p.trait] || 0) + w; });
@@ -51,7 +53,7 @@ const stats = { games:0, len:[], moveIn:{}, moveWin:{}, trait:{}, traitWin:{}, t
   const med = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
   const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
   const decided = stats.games - stats.timeouts;
-  const out = { rules:['hp','lobLanding','lobShape','lobOncePerTurn'].map(k => `${k}=${G.RULES[k]}`).join(' '), games:stats.games, timeouts:stats.timeouts,
+  const out = { seatWin:(stats.seatWin || [0, 0]).map(w => pct(w, decided) + '%'), rules:['hp','lobLanding','lobShape','lobOncePerTurn'].map(k => `${k}=${G.RULES[k]}`).join(' '), games:stats.games, timeouts:stats.timeouts,
     medianRounds:med(stats.len), firstPlayerWin:pct(stats.firstWin, decided) + '%', bricked:pct(stats.bricked, decided) + '%', brickBy:stats.brickBy,
     medianBurst:med(stats.burst), p90Burst:[...stats.burst].sort((a, b) => a - b)[Math.floor(stats.burst.length * 0.9)], lobShare:pct(stats.lobDmg, stats.lobDmg + stats.instDmg) + '%', popsPerGame:+(stats.pops / stats.games).toFixed(2),
     traits:Object.fromEntries(Object.keys(stats.trait).map(t => [t, pct(stats.traitWin[t], stats.trait[t]) + '%'])),

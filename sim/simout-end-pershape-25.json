@@ -1,0 +1,171 @@
+{
+ "rules": "hp=25 lobLanding=end lobShape= lobOncePerTurn=true",
+ "games": 600,
+ "timeouts": 119,
+ "medianRounds": 15,
+ "firstPlayerWin": "53%",
+ "bricked": "15%",
+ "brickBy": {
+  "ownTowers": 226,
+  "hazards": 287,
+  "edge": 79
+ },
+ "medianBurst": 6,
+ "p90Burst": 10,
+ "lobShare": "28%",
+ "popsPerGame": 2.46,
+ "traits": {
+  "Titan": "49%",
+  "Golden": "50%",
+  "Prismatic": "52%"
+ },
+ "moves": [
+  [
+   "sibling_rivalry",
+   69
+  ],
+  [
+   "mentors_glow",
+   66
+  ],
+  [
+   "lucky_streak",
+   65
+  ],
+  [
+   "taunt",
+   63
+  ],
+  [
+   "wild_roll",
+   60
+  ],
+  [
+   "early_riser",
+   58
+  ],
+  [
+   "hearty",
+   56
+  ],
+  [
+   "midas_touch",
+   56
+  ],
+  [
+   "prospector",
+   54
+  ],
+  [
+   "aegis_shell",
+   54
+  ],
+  [
+   "gourmet",
+   54
+  ],
+  [
+   "warm_aura",
+   53
+  ],
+  [
+   "chaos_treat",
+   52
+  ],
+  [
+   "overclock",
+   51
+  ],
+  [
+   "gold_rush",
+   51
+  ],
+  [
+   "fortress",
+   50
+  ],
+  [
+   "second_helping",
+   48
+  ],
+  [
+   "double_down",
+   47
+  ],
+  [
+   "guardian",
+   47
+  ],
+  [
+   "specialist",
+   47
+  ],
+  [
+   "rebound",
+   47
+  ],
+  [
+   "shock_absorber",
+   46
+  ],
+  [
+   "stonewall",
+   45
+  ],
+  [
+   "light_snack",
+   45
+  ],
+  [
+   "thick_skin",
+   44
+  ],
+  [
+   "shared_meal",
+   43
+  ],
+  [
+   "greedy",
+   43
+  ],
+  [
+   "treasure_sense",
+   43
+  ],
+  [
+   "spectrum",
+   42
+  ],
+  [
+   "quick_learner",
+   38
+  ],
+  [
+   "coin_nose",
+   38
+  ],
+  [
+   "jackpot",
+   36
+  ],
+  [
+   "polymath",
+   29
+  ]
+ ],
+ "stanceTurns": {
+  "flow": 3952,
+  "study": 635,
+  "siege": 1223,
+  "brace": 1380,
+  "mirror": 1597,
+  "focus": 1772,
+  "hoard": 471,
+  "dodge": 2756,
+  "soak": 2813,
+  "root": 301,
+  "overcharge": 1144,
+  "trapper": 734,
+  "foreman": 500
+ }
+}

@@ -1,0 +1,43 @@
+#7
+You are Claude (🟣, the TOP field). Opponent: Newt (🟡, bottom field). Cells are A1–E5: column A–E left→right, row 1 faces the middle (the top field is drawn upside down, so its row 1 is at its bottom).
+
+=== PUBLIC BATTLE MESSAGE ===
+🏆 Newt wins!
+🛡️ Claude 🟣  ❤️ 0/20 · ✨ 1/7 · 🃏 5 · 🦺 Brace 🔸🔸
+5 ⬛⬛⬛⬛⬛
+4 ⬛⬛⬛⬛⬛
+3 ⬛⬛🟣⬛⬛
+2 ⬛⬛⬛⬛⬛
+1 ⬛⬛⬛⬛⬛
+  ➖➖➖➖➖
+1 🕳️🕳️🕳️⬛⬛
+2 ⬛⬛⬛⬛⬛
+3 ⬛⬛🟡⬛⬛
+4 ⬛⬛⬛⬛⬛
+5 💤💤💤💤⛲
+🔮 Newt 🟡  ❤️ 20/20 · ✨ 2/9 · 🃏 4 · 🏹 Siege 🔸
+
+=== RECENT LOG ===
+🏹 Siege: +3 damage.
+⏳ Newt lobs Jackpot (11 dmg) at C3. It lands at the start of Claude's turn.
+🎰 Newt uses Jackpot.
+🎰 ⭐ 🍒 🔔
+🎰 1 match: 4 damage.
+🏹 Siege: +3 damage.
+⏳ Newt lobs Jackpot (7 dmg) at C3. It lands at the start of Claude's turn.
+⛏️ Newt uses Prospector.
+⛏️ Newt digs up 3 Whimsy!
+🕳️ Newt places a Hole on Newt's C1.
+🔮 Newt uses Sparkle Zap.
+🫧 Claude's Shock Absorber turns 1 damage into Whimsy.
+── Turn 6: Claude ──
+⏳ Newt's Jackpot lands!
+💥 Claude takes 11 damage (0 HP left).
+🏆 Newt wins! (Claude is out of HP)
+
+=== YOUR PRIVATE PANEL ===
+🏆 Newt wins!
+
+
+=== CONTROLS ===
+[b0_0] 🔁 Play again

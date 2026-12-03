@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glorp Skirmish: playtest v0.3</title>
+<style>
+  :root { --bg:#313338; --bg2:#2b2d31; --bg3:#1e1f22; --text:#dbdee1; --dim:#949ba4; --white:#f2f3f5; --blurple:#5865f2; --grey:#4e5058; --green:#248046; --red:#da373c; --line:#3f4147; --gold:#f0b232; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.375 "gg sans","Noto Sans","Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--text); }
+  h1 { font-size:17px; margin:0; color:var(--white); } h2 { font-size:15px; margin:0 0 8px; color:var(--white); }
+  button { font:inherit; color:var(--text); background:var(--grey); border:0; border-radius:3px; padding:6px 12px; cursor:pointer; }
+  button.primary { background:var(--blurple); color:#fff; }
+  header { display:flex; gap:12px; align-items:center; padding:8px 16px; background:var(--bg2); border-bottom:1px solid var(--bg3); flex-wrap:wrap; }
+  header .sp { flex:1; } .status { font-size:13px; color:var(--dim); }
+  .panel { background:var(--bg2); border-radius:8px; padding:12px; }
+  .setup { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:16px; }
+  .moves-list label { display:block; padding:3px 0; } .moves-list .pool { margin-top:8px; font-weight:700; color:var(--white); }
+  .tag { font-size:12px; color:var(--dim); }
+  input, select { background:var(--bg3); color:var(--text); border:0; border-radius:3px; padding:4px 6px; font:inherit; }
+  .modal { position:fixed; inset:0; background:#000a; display:flex; align-items:center; justify-content:center; z-index:9; }
+  .modal .box { background:var(--bg2); border-radius:8px; padding:18px; max-width:960px; }
+  .ref table { border-collapse:collapse; width:100%; font-size:13px; } .ref td, .ref th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  .hidden { display:none !important; }
+  .channel { max-width:900px; margin:0 auto; }
+  .chead { padding:12px 16px; color:var(--white); font-weight:600; border-bottom:1px solid var(--bg3); }
+  .ctopic { color:var(--dim); font-weight:400; font-size:13px; margin-left:10px; }
+  .thread { padding:8px 0 40px; }
+  .msg { display:flex; gap:16px; padding:8px 16px; } .msg:hover { background:#2e3035; }
+  .msg.eph { background:rgba(88,101,242,.06); border-left:2px solid var(--blurple); }
+  .avatar { width:40px; height:40px; border-radius:50%; background:var(--blurple); display:flex; align-items:center; justify-content:center; font-size:22px; flex:none; }
+  .mbody { min-width:0; flex:1; }
+  .mhead { display:flex; align-items:center; gap:6px; } .author { color:var(--white); font-weight:600; }
+  .badge { background:var(--blurple); color:#fff; font-size:10px; font-weight:700; border-radius:3px; padding:0 4px; }
+  .time { color:var(--dim); font-size:12px; }
+  .mcontent { margin:2px 0 4px; white-space:normal; }
+  .embed { background:var(--bg2); border-left:4px solid var(--blurple); border-radius:4px; padding:8px 16px 12px 12px; max-width:560px; margin-top:4px; }
+  .etitle { color:var(--white); font-weight:600; margin:4px 0 6px; }
+  .edesc { font-size:14px; } .gridtext { font-size:22px; line-height:1.15; letter-spacing:1px; white-space:pre; margin:2px 0; }
+  .efield { margin-top:8px; } .efname { color:var(--white); font-weight:600; font-size:13px; } .efval { font-size:13px; }
+  .efoot { color:var(--dim); font-size:12px; margin-top:8px; }
+  .logtext { font-size:12.5px; color:var(--dim); max-height:320px; overflow:auto; }
+  .arow { display:flex; gap:8px; margin-top:8px; flex-wrap:nowrap; max-width:860px; }
+  .dbtn { height:32px; min-width:0; max-width:210px; flex:0 1 auto; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; padding:2px 14px; border-radius:3px; font-size:14px; font-weight:500; color:#fff; display:inline-flex; align-items:center; gap:6px; transition:filter .1s; }
+  .dbtn:hover:not(:disabled) { filter:brightness(1.12); }
+  .dbtn.primary { background:var(--blurple); } .dbtn.secondary { background:var(--grey); } .dbtn.success { background:var(--green); } .dbtn.danger { background:var(--red); }
+  .dbtn:disabled { opacity:.5; cursor:not-allowed; }
+  .bemoji { font-size:16px; }
+  .dselect { position:relative; width:100%; max-width:560px; }
+  .dsel-head { background:var(--bg3); border:1px solid var(--bg3); border-radius:4px; padding:8px 10px; display:flex; justify-content:space-between; cursor:pointer; color:var(--dim); }
+  .dselect.open .dsel-head { border-color:#00a8fc; } .dselect.disabled .dsel-head { opacity:.5; cursor:not-allowed; }
+  .dsel-list { position:absolute; z-index:5; left:0; right:0; top:100%; background:var(--bg2); border:1px solid var(--bg3); border-radius:4px; max-height:360px; overflow:auto; box-shadow:0 8px 16px #0006; }
+  .dopt { display:flex; gap:10px; align-items:center; padding:8px 10px; cursor:pointer; } .dopt:hover { background:#35373c; } .dopt.on { background:#3b3f68; }
+  .dopt.special { border-left:3px solid var(--gold); } .dopt.special .olabel { color:var(--gold); }
+  .oemoji { font-size:20px; } .olabel { color:var(--white); } .odesc { color:var(--dim); font-size:12px; } .ocheck { margin-left:auto; }
+  .dopt.apply { justify-content:center; color:#fff; background:var(--blurple); font-weight:600; }
+  .v2text { margin:8px 0 2px; } .v2text.small { color:var(--dim); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:10px 0 0; }
+  .v2sep { border-top:1px solid var(--line); margin:10px 0 2px; } .q { display:inline-block; width:3px; height:1em; background:var(--grey); margin-right:6px; vertical-align:middle; }
+  .npclog { margin-top:6px; padding:6px 10px; border-left:3px solid var(--grey); color:var(--text); font-size:13.5px; line-height:1.5; }
+  .ephnote { color:var(--dim); font-size:12px; margin-top:8px; }
+  .toast { color:var(--gold); font-size:13px; margin:4px 0; }
+  .dlimit { background:#5c1f22; color:#fff; padding:6px 10px; border-radius:4px; margin:6px 0; font-size:13px; }
+  .prow { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .btnlike { background:var(--grey); border-radius:3px; padding:6px 12px; cursor:pointer; }
+  .picked { background:var(--bg3); border-radius:6px; padding:8px; margin:6px 0; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .chip { background:var(--blurple); color:#fff; border-radius:12px; padding:2px 10px; font-size:13px; cursor:pointer; }
+  .chip.empty { background:transparent; border:1px dashed var(--grey); color:var(--dim); cursor:default; }
+  .cnt { margin-left:auto; color:var(--gold); } .cnt.ok { color:#23a55a; }
+  .mlist { max-height:62vh; overflow:auto; padding-right:4px; }
+  .ghead { color:var(--white); font-weight:700; margin:10px 0 4px; font-size:14px; }
+  .mgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .mcard { background:var(--bg3); border:2px solid transparent; border-radius:6px; padding:6px 8px; cursor:pointer; font-size:12.5px; }
+  .mcard:hover { border-color:#4e5058; } .mcard.on { border-color:var(--blurple); background:#262a52; } .mcard.dim { opacity:.45; }
+  .mtop { display:flex; gap:6px; align-items:center; color:var(--white); font-size:14px; } .memo { font-size:18px; } .mcost { margin-left:auto; color:var(--gold); }
+  .mmeta { color:var(--dim); font-size:11.5px; margin:2px 0; } .mtext { color:var(--text); } .mcombo { color:#a8b0ff; margin-top:2px; }
+
+  /* ── Mobile (phones): one column, wrapping button rows, bigger touch targets ── */
+  @media (max-width: 680px) {
+    body { font-size:14px; -webkit-text-size-adjust:100%; }
+    header { gap:6px 10px; padding:8px 10px; padding-top:max(8px, env(safe-area-inset-top)); font-size:13px; }
+    header h1 { font-size:15px; flex-basis:100%; } header .sp { display:none; }
+    header button { padding:6px 10px; }
+    .setup { grid-template-columns:1fr; gap:10px; padding:10px; }
+    .setup > * { grid-column:auto !important; }
+    .setup input[type=number] { width:48px !important; }
+    input, select { font-size:16px; } /* stops iOS zooming in on focus */
+    .mgrid { grid-template-columns:1fr; }
+    .mlist { max-height:55vh; }
+    .chead { padding:10px; font-size:14px; } .ctopic { display:block; margin:2px 0 0; }
+    .msg { gap:8px; padding:6px 8px; } .msg:hover { background:none; }
+    .avatar { width:32px; height:32px; font-size:18px; }
+    .embed { padding:8px 10px 10px 10px; max-width:100%; }
+    .gridtext { font-size:24px; letter-spacing:0; }
+    .logtext { max-height:40vh; }
+    .arow { flex-wrap:wrap; gap:6px; max-width:100%; }
+    .dbtn { height:40px; max-width:100%; padding:2px 12px; font-size:14px; flex:1 1 auto; justify-content:center; }
+    .dselect { max-width:100%; } .dsel-head { padding:10px; } .dopt { padding:10px; }
+    .dsel-list { max-height:50vh; }
+    .modal { align-items:stretch; }
+    .modal .box { width:100%; max-width:100%; border-radius:0; padding:12px; max-height:100vh; overflow:auto; }
+    .modal .ref { max-height:none !important; }
+    .modal .box > div:last-child:has(#refClose) { position:sticky; bottom:-12px; background:var(--bg2); padding:8px 0 12px; }
+    .ref table { font-size:12px; display:block; overflow-x:auto; }
+    .thread { padding-bottom:max(40px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🟢 Glorp Skirmish: local playtest v0.3</h1>
+  <span class="status" id="arenaLine"></span>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="optCurtain"> Hide hands between turns</label>
+  <label><input type="checkbox" id="optTimer"> 60 s turn timer</label>
+  <label title="Needs the page opened from the local bridge (node bridge/bridge.js → http://localhost:8765)"><input type="checkbox" id="optClaude"> 🤖 Player 2 is Claude</label>
+  <label title="Player 2 is played by the heuristic bot (the same one the simulator uses)"><input type="checkbox" id="optNpc"> 🧠 Player 2 is a bot NPC</label>
+  <span id="timerLbl" class="status"></span>
+  <button id="btnRef">📖 Rules &amp; reference</button>
+  <button id="btnNew">↺ New game</button>
+</header>
+
+<div id="setup" class="setup"></div>
+<div id="app" class="hidden"><div class="channel"><div class="chead"># ⚔️ fight-thread <span class="ctopic">locked thread · only the bot posts here</span></div><div id="thread" class="thread"></div></div></div>
+<div id="modal" class="modal hidden"><div class="box" id="modalBox"></div></div>
+
+<script>
+'use strict';
+// ════════════════════════════════════════════════════════════════
+//  RULES CONSTANTS (v0.3: the stance overhaul; source = the vault notes
+//  Perk Moves v0.3, Booster Cards v0.3, Stances v0.4)
+// ════════════════════════════════════════════════════════════════
+const RULES = {
+  hp: 20, income: 2, cap: 10, capStart: 5, draw: 3, handMax: 5, movesetSize: 5,
+  hazardTurns: 3, arenaTurns: 6 /* 3 rounds */, stepCost: 1, heroCost: 1, chargeMax: 5, floopNap: 2 /* turns a flooped tower naps */,
+  lobLanding: 'end' /* decided Q36 R3: lobs land at the END of the target's turn (dodgeable); 'start' = experiment */, lobShape: '' /* experiment: force every Single lob into this shape */, lobOncePerTurn: true,
+  fx: true /* emoji flashes on the battle message (Discord: quick message edits) */, npcDelay: 1500 /* ms between NPC plays, so you can read them */,
+  mature: { well:3, pantry:2, bulwark:2 } /* your turns before a tower can 🎆 Pop */,
+  timerSec: 60, timeoutForfeit: 3,
+  copies: { C: 4, U: 2, R: 1, S: 1 },
+  // Streak 🔁: repeating the same ⚡ instant-strike perk in one turn can fizzle.
+  streak: true, streakOdds: [0, 0.25, 0.5, 0.75, 1],
+};
+const streakApplies = def => RULES.streak && def.strike && def.timing === 'instant';
+const streakFail = (p, id) => RULES.streakOdds[Math.min(p.pt.uses[id] || 0, RULES.streakOdds.length - 1)];
+
+const TAGS = { whimsy:'✨ Whimsy', move:'🧭 Movement', strike:'🎯 Strike', tower:'🏗️ Tower', hazard:'🟫 Hazard', defence:'🧘 Defence', arena:'🌦️ Arena', stance:'🔸 Stance' };
+const TRAITS = { Golden:{ emoji:'🪙', pool:'gilded' }, Titan:{ emoji:'🛡️', pool:'titan' }, Prismatic:{ emoji:'🔮', pool:'prismatic' } };
+const TOWERS = {
+  well:    { emoji:'⛲', name:'Whimsy Well', passive:'+1 Whimsy at the start of your turn', pop:'+2 Whimsy per turn it stood (max 8, can go over your cap this turn)' },
+  pantry:  { emoji:'🍪', name:'Pantry',      passive:'Heals +1, +2, +3, +4, +5 over your next 5 turns, then crumbles', pop:'Heal everything left in its ramp at once' },
+  bulwark: { emoji:'🛡️', name:'Bulwark',     passive:'Tanks ⚡ strikes that travel through it to your Glorp (lobs ignore it)', pop:'The next ⚡ hit on your Glorp is halved, and 1 damage to them' },
+  jar:     { emoji:'🫙', name:'Savings Jar', passive:'Stores your ⚡ strike damage from the turn it was built', pop:'Topple it: Rook-line damage = what it holds (1✨ per 3 stored)' },
+};
+const HAZARDS = {
+  brick: { emoji:'🟫', name:'Brick', blocks:true,  text:'Blocks movement and building' },
+  gold:  { emoji:'🟨', name:'Gold',  blocks:true,  text:'Blocks movement and building; its owner gets +2 Whimsy when it expires' },
+  hole:  { emoji:'🕳️', name:'Hole',  blocks:false, text:'A Glorp that steps in is stuck (can’t move) until the end of its next turn, then the Hole fills' },
+};
+const STANCES = {
+  brace:      { emoji:'🦺', name:'Brace',      role:'Opener',   text:'The next ⚡ hit on you is halved (then the stance ends)' },
+  mirror:     { emoji:'🪞', name:'Mirror',     role:'Opener',   text:'The next ⚡ hit on you goes back to the attacker (then the stance ends)' },
+  dodge:      { emoji:'🙈', name:'Dodge',      role:'Opener',   text:'The next ⏳ lob on you misses (then the stance ends)' },
+  soak:       { emoji:'🧽', name:'Soak',       role:'Opener',   text:'The next damage comes out of your Whimsy first (then the stance ends)' },
+  flow:       { emoji:'🌊', name:'Flow',       role:'Opener',   text:'When you shift out of Flow into another stance: +2 Whimsy and draw 1' },
+  foreman:    { emoji:'🏗️', name:'Foreman',    role:'Engine',   text:'Towers cost 1 less; tower passives +1 per 🔸 (max +2). You can’t strike' },
+  hoard:      { emoji:'🐿️', name:'Hoard',      role:'Engine',   text:'Start of your turn: +1 Whimsy per 🔸. Any hit on you empties your 🔸' },
+  root:       { emoji:'🌱', name:'Root',       role:'Engine',   text:'You can’t move. Start of your turn: heal 1 per 🔸' },
+  study:      { emoji:'📚', name:'Study',      role:'Engine',   text:'Draw +1 card per turn; hand limit 5 + 🔸' },
+  trapper:    { emoji:'🕸️', name:'Trapper',    role:'Pressure', text:'Hazards you place last +1 turn per 🔸' },
+  siege:      { emoji:'🏹', name:'Siege',      role:'Finisher', text:'You can’t move. Your ⏳ lobs deal +1 per 🔸. ⚡ hits on you deal +1' },
+  focus:      { emoji:'🎯', name:'Focus',      role:'Finisher', text:'You can’t strike (except Focus combos). Your next strike after leaving deals +2 per 🔸. −1 max Whimsy per turn in it, for the whole fight' },
+  overcharge: { emoji:'🌩️', name:'Overcharge', role:'Finisher', text:'You can go 🔸 over your Whimsy cap; anything over the cap is deleted at the end of your turn' },
+};
+const OPENERS = ['brace', 'mirror', 'dodge', 'soak', 'flow'];
+const ONE_SHOT = new Set(['brace', 'mirror', 'dodge', 'soak']);
+const ARENAS = {
+  bloom:     { emoji:'🌸', name:'Whimsy Bloom', bends:'whimsy', text:'+1 Whimsy per turn for both' },
+  whirlwind: { emoji:'🌪️', name:'Whirlwind',    bends:'move',   text:'Each Glorp is blown 1 cell at the start of its turn' },
+  quake:     { emoji:'🌋', name:'Quake',        bends:'tower',  text:'Countdown: when it ends, ALL towers and hazards on both fields are destroyed' },
+  snackrain: { emoji:'🌧️', name:'Snack Rain',   bends:'defence',text:'Each Glorp heals 1 at the start of its turn' },
+};
+const stTxt = st => st ? `${STANCES[st].emoji} ${STANCES[st].name}` : 'no stance';
+
+// ════════════════════════════════════════════════════════════════
+//  GEOMETRY: each player has a 5×5 field. Row 1 faces the middle.
+//  Cells are named A1…E5 (column letter A–E, row number from the middle).
+// ════════════════════════════════════════════════════════════════
+const N = 5;
+const rc = i => [Math.floor(i / N), i % N];
+const ix = (r, c) => r * N + c;
+const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+const ALL = [...Array(N * N).keys()];
+const CENTER = ix(2, 2);
+const ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+const DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+const KING = ORTH.concat(DIAG);
+const KNIGHT = [[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[-1,2],[1,-2],[1,2]];
+const coord = i => { const [r, c] = rc(i); return 'ABCDE'[c] + (r + 1); };
+function shapeCells(shape, i) {
+  const [r, c] = rc(i); const out = new Set([i]);
+  if (shape === 'king') KING.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc)));
+  if (shape === 'rook' || shape === 'queen') for (let k = 0; k < N; k++) { out.add(ix(r,k)); out.add(ix(k,c)); }
+  if (shape === 'plus') ORTH.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc)));
+  if (shape === 'x') DIAG.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc)));
+  if (shape === 'bishop' || shape === 'queen') DIAG.forEach(([dr,dc]) => { for (let k = 1; k < N; k++) if (inb(r+dr*k,c+dc*k)) out.add(ix(r+dr*k,c+dc*k)); });
+  return [...out];
+}
+const SHAPE_NAME = { single:'Single', king:'King', rook:'Rook', bishop:'Bishop', queen:'Queen', plus:'Plus', x:'X' };
+const DIRS8 = [
+  ['⬆️', 'toward the middle (row 1)', [-1, 0]], ['⬇️', 'toward the back (row 5)', [1, 0]],
+  ['⬅️', 'toward column A', [0, -1]], ['➡️', 'toward column E', [0, 1]],
+  ['↖️', 'middle + A', [-1, -1]], ['↗️', 'middle + E', [-1, 1]], ['↙️', 'back + A', [1, -1]], ['↘️', 'back + E', [1, 1]],
+];
+function lineCells(i, orient) { const [r, c] = rc(i); return (orient === 'row' ? [[r,c-1],[r,c],[r,c+1]] : [[r-1,c],[r,c],[r+1,c]]).filter(([a,b]) => inb(a,b)).map(([a,b]) => ix(a,b)); }
+
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let S = null;
+const rnd = n => Math.floor(Math.random() * n);
+const chance = p => Math.random() < p;
+function log(msg) { S.log.push(msg); }
+const P = () => S.players[S.cur];
+const E = () => S.players[1 - S.cur];
+const other = i => 1 - i;
+const nm = i => S.players[i].name;
+function round() { return S ? Math.ceil(S.turn / 2) : 1; }
+function baseCap() { return RULES.capStart > 0 ? Math.min(RULES.cap, RULES.capStart + round() - 1) : RULES.cap; }
+function cap(p) { return Math.max(1, baseCap() + p.capPerm - p.capLoss + (p.capBoost ? p.capBoost.n : 0)); }
+function ceilWh(p) { return cap(p) + (p.stance === 'overcharge' ? p.charge : 0); }
+function gainWh(p, n) { p.wh = Math.max(p.wh, Math.min(ceilWh(p), p.wh + n)); }
+function heal(p, n) { const b = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); if (p.hp > b && S) fx(p.seat, [p.pos], '💚'); return p.hp - b; }
+const addCharge = (p, n) => { p.charge = Math.max(0, Math.min(RULES.chargeMax, p.charge + n)); };
+
+function newPlayer(name, trait, moves, seat, opener) {
+  return { seat, name, trait, moves, hp:RULES.hp, maxHp:RULES.hp, wh:0, hand:[], pos:CENTER,
+    towers:{}, hazards:{}, stance:opener, charge:0,
+    capPerm:0, capLoss:0, capBoost:null, focusBonus:0, snackUses:0,
+    anchored:false, taunt:false, tauntTrap:false, aegis:false, aegisGlorp:false, absorb:null, rebound:false, reboundLobs:false, floopBrace:false,
+    skip:false, stuck:false, stuckNext:false, holeLeft:0, noIncome:false,
+    hitSince:false, boxedAtStart:false, wildUses:0, timeouts:0, lastStrikeAny:null, pt:null };
+}
+function freshTurn() { return { stepUsed:false, heroUsed:false, prospectUsed:false, noStrike:false, plays:[], chainUsed:false, uses:{}, locked:{},
+  lastPerk:null, lastStrike:null, lastTag:null, jarFill:null, wide:false, discount:false, pinpoint:false, spicy:false, hammer:false, doubleDown:false }; }
+
+function buildDeck() {
+  const d = [];
+  Object.entries(CARDS).forEach(([id, c]) => { for (let k = 0; k < (c.copies || RULES.copies[c.rarity]); k++) d.push(id); });
+  return shuffle(d);
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function drawCards(p, n) {
+  for (let k = 0; k < n; k++) {
+    if (!S.deck.length) { if (!S.discard.length) break; S.deck = shuffle(S.discard); S.discard = []; log('🔀 The booster pool is reshuffled.'); }
+    p.hand.push(S.deck.pop());
+  }
+}
+const handMax = p => RULES.handMax + (p.stance === 'study' ? p.charge : 0);
+
+// field helpers (a "field" is a player: their towers, the hazards on their side, their Glorp)
+const blocked = (f, i) => !!f.towers[i] || !!(f.hazards[i] && HAZARDS[f.hazards[i].type].blocks);
+const emptyCell = (f, i) => !f.towers[i] && !f.hazards[i] && f.pos !== i;
+function isBoxed(f) { const [r,c] = rc(f.pos); return KING.every(([dr,dc]) => !inb(r+dr,c+dc) || blocked(f, ix(r+dr,c+dc))); }
+function stepTargets(f, dirs) { const [r,c] = rc(f.pos); return dirs.map(([dr,dc]) => [r+dr,c+dc]).filter(([a,b]) => inb(a,b)).map(([a,b]) => ix(a,b)).filter(i => !blocked(f, i)); }
+function slideTargets(f, dirs, max = N - 1) {
+  const [r,c] = rc(f.pos); const out = [];
+  dirs.forEach(([dr,dc]) => { for (let k = 1; k <= max; k++) { const a = r+dr*k, b = c+dc*k; if (!inb(a,b) || blocked(f, ix(a,b))) break; out.push(ix(a,b)); if (f.hazards[ix(a,b)]?.type === 'hole') break; } });
+  return out;
+}
+const towerCount = f => Object.keys(f.towers).length;
+const buildCells = f => ALL.filter(i => emptyCell(f, i));
+const hazardCells = f => ALL.filter(i => emptyCell(f, i));
+const canMove = p => !p.stuck && !p.holeLeft && p.stance !== 'root' && p.stance !== 'siege';
+const canStrike = (p, focusCombo = false) => !p.pt.noStrike && p.stance !== 'foreman' && (p.stance !== 'focus' || focusCombo);
+function whyNoMove(p) { return p.holeLeft ? 'in a Hole' : p.stuck ? 'stuck' : p.stance === 'root' ? 'Rooted' : p.stance === 'siege' ? 'in Siege' : ''; }
+
+// ════════════════════════════════════════════════════════════════
+//  STANCES
+// ════════════════════════════════════════════════════════════════
+function endOneShot(p) { log(`${STANCES[p.stance].emoji} ${p.name}'s ${STANCES[p.stance].name} is used up.`); p.stance = null; p.charge = 0; }
+function enterStance(p, st) {
+  const old = p.stance;
+  if (old === 'flow' && st !== 'flow') { gainWh(p, 2); drawCards(p, 1); log('🌊 Leaving Flow: +2 Whimsy, draw 1.'); }
+  if (old === 'focus' && st !== 'focus' && p.charge) { p.focusBonus = 2 * p.charge; log(`🎯 Leaving Focus: ${p.name}'s next strike deals +${p.focusBonus}.`); }
+  const lost = p.charge;
+  p.stance = st; p.charge = 0; fx(p.seat, [p.pos], STANCES[st].emoji, 900);
+  log(`🧘 ${p.name} shifts: ${stTxt(old)} → ${stTxt(st)}${lost ? ` (loses ${lost}🔸)` : ''}.`);
+}
+async function confirmShift(p, st) {
+  const from = p.stance ? `${stTxt(p.stance)} ${'🔸'.repeat(p.charge)}` : 'no stance';
+  const r = await choose([{ emoji:STANCES[st].emoji, label:`Shift: ${from} → ${stTxt(st)}`.slice(0, 100), desc:(p.charge ? `You lose ${p.charge}🔸. ` : '') + STANCES[st].text }], 1, `🧘 Shift into ${STANCES[st].name}?`, true);
+  return !!(r && r.length);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  DAMAGE + STRIKES
+// ════════════════════════════════════════════════════════════════
+function checkWin() {
+  if (S.winner != null) return true;
+  const dead = S.players.filter(p => p.hp <= 0);
+  if (!dead.length) return false;
+  const loser = dead.length === 2 ? S.cur : dead[0].seat;
+  S.winner = other(loser); log(`🏆 ${nm(S.winner)} wins! (${nm(loser)} is out of HP)`); return true;
+}
+function dealDamage(ti, dmg, timing, ai, ignoreDef) {
+  const t = S.players[ti];
+  if (dmg <= 0) return 0;
+  if (t.absorb) { const a = t.absorb; t.absorb = null; t.wh += dmg; log(`🫧 ${t.name}'s Shock Absorber turns ${dmg} damage into Whimsy.`); if (a.heal) log(`🌱 …and heals ${heal(t, dmg)}.`); return 0; }
+  if (!ignoreDef) {
+    if (timing === 'instant') {
+      if (t.aegisGlorp) { t.aegisGlorp = false; log(`🐢 Aegis Shell: ${t.name} takes no damage.`); return 0; }
+      if (t.stance === 'mirror') { endOneShot(t); log(`🪞 Mirror! The hit bounces back to ${nm(ai)}.`); return dealDamage(ai, dmg, 'instant', ti, true); }
+      if (t.stance === 'brace') { endOneShot(t); dmg = Math.floor(dmg / 2); log(`🦺 Brace halves it to ${dmg}.`); }
+      if (t.floopBrace && dmg > 0) { t.floopBrace = false; dmg = Math.floor(dmg / 2); log(`🛡️ The popped Bulwark halves it to ${dmg}.`); }
+      if (t.rebound) { t.rebound = false; log(`⚓ Rebound hits ${nm(ai)} back for 1.`); dealDamage(ai, 1, 'instant', ti, true); if (S.winner != null) return 0; }
+    } else {
+      if (t.stance === 'dodge') { endOneShot(t); log(`🙈 ${t.name} dodges! The lob misses.`); fx(ti, [t.pos], '🙈', 900); return 0; }
+      if (t.reboundLobs) { t.reboundLobs = false; log(`⚓🪞 Rebound sends the lob back to ${nm(ai)}!`); return dealDamage(ai, dmg, 'lobbed', ti, true); }
+    }
+  }
+  if (timing === 'instant' && t.stance === 'siege') { dmg += 1; log('🏹 Siege: +1 (open guard).'); }
+  if (t.stance === 'soak' && dmg > 0 && t.wh > 0) { const s = Math.min(t.wh, dmg); t.wh -= s; dmg -= s; log(`🧽 Soak: ${s} damage comes out of Whimsy.`); endOneShot(t); }
+  if (dmg <= 0) return 0;
+  t.hp -= dmg; t.hitSince = true;
+  log(`💥 ${t.name} takes ${dmg} damage (${Math.max(t.hp, 0)} HP left).`);
+  if (t.stance === 'hoard' && t.charge) { t.charge = 0; log(`🐿️ ${t.name}'s Hoard spills: charge lost.`); }
+  if (t.taunt) { gainWh(t, 2); log(`📣 Taunt pays ${t.name} +2 Whimsy.`); }
+  if (t.tauntTrap) { t.tauntTrap = false; S.players[ai].stuckNext = true; log(`🕸️ Taunt trap: ${nm(ai)} can't move on their next turn.`); }
+  checkWin(); return dmg;
+}
+function bulwarkShield(t) { const [r, c] = rc(t.pos); for (let rr = 0; rr < r; rr++) { const tw = t.towers[ix(rr, c)]; if (tw && tw.type === 'bulwark') return ix(rr, c); } return null; }
+// s = { cells, dmg, timing:'instant'|'lobbed', ignoreDef, label, onHit }
+function resolveStrike(ai, ti, s) {
+  const t = S.players[ti];
+  const hitsGlorp = s.cells.includes(t.pos);
+  fx(ti, s.cells, s.timing === 'lobbed' ? '💥' : '⚡', s.timing === 'lobbed' ? 850 : 550);
+  const shield = (s.timing === 'instant' && hitsGlorp && !s.ignoreDef) ? bulwarkShield(t) : null;
+  let broke = 0;
+  s.cells.forEach(i => {
+    const tw = t.towers[i]; if (!tw || i === shield) return;
+    if (s.timing === 'instant' && t.aegis) { log(`🐢 Aegis Shell keeps ${t.name}'s ${TOWERS[tw.type].name} standing.`); return; }
+    log(`💢 ${s.label} smashes ${t.name}'s ${TOWERS[tw.type].emoji} ${TOWERS[tw.type].name}${tw.type === 'jar' && tw.stored ? ` (${tw.stored} spills out)` : ''}.`); delete t.towers[i]; broke++;
+  });
+  if (hitsGlorp) {
+    if (shield != null) { log(`🛡️ ${t.name}'s Bulwark (${coord(shield)}) tanks ${s.label}.`); fx(ti, [shield], '🛡️', 900); return true; }
+    const d = dealDamage(ti, s.dmg, s.timing, ai, s.ignoreDef); if (s.onHit) s.onHit(d); return true;
+  }
+  if (!broke) log(`💨 ${s.label} misses.`);
+  return false;
+}
+function launch(ctx, s) {
+  const p = ctx.p;
+  if (s.timing === 'instant' && p.pt.jarFill != null && p.towers[p.pt.jarFill]?.type === 'jar') {
+    const jar = p.towers[p.pt.jarFill]; jar.stored += s.dmg; log(`🫙 ${s.label} goes into the Jar (${jar.stored} stored).`); return null;
+  }
+  if (p.focusBonus && p.stance !== 'focus') { s.dmg += p.focusBonus; log(`🎯 Focus wind-up: +${p.focusBonus} damage.`); p.focusBonus = 0; }
+  if (p.pt.doubleDown) { const good = p.pt.doubleDown === 'good'; p.pt.doubleDown = false; if (chance(good ? 2/3 : 1/2)) { s.dmg *= 2; log('🃏 Double Down: doubled!'); } else { s.dmg = Math.floor(s.dmg / 2); log('🃏 Double Down: halved…'); } }
+  if (p.pt.spicy && s.timing === 'lobbed') { p.pt.spicy = false; s.dmg += 2; log('🌶️ Spicy: +2 damage.'); }
+  if (s.timing === 'lobbed' && p.stance === 'siege' && p.charge) { s.dmg += p.charge; log(`🏹 Siege: +${p.charge} damage.`); }
+  if (p.pt.pinpoint && s.timing === 'instant') { p.pt.pinpoint = false; s.ignoreDef = true; log('📍 Pinpoint: ignores stances and Bulwarks.'); }
+  p.pt.lastStrike = { cells:[...s.cells], dmg:s.dmg, timing:s.timing, label:s.label };
+  p.lastStrikeAny = p.pt.lastStrike;
+  if (s.timing === 'instant') return resolveStrike(ctx.pi, ctx.ei, s);
+  S.lobbed.push({ ...s, from:ctx.pi, to:ctx.ei }); fx(ctx.ei, s.cells, '🎯', 500);
+  log(`⏳ ${p.name} lobs ${s.label} (${s.dmg} dmg) at ${s.cells.map(coord).join(' ')}. It lands at the ${RULES.lobLanding} of ${nm(ctx.ei)}'s turn.`);
+  return null;
+}
+function strikeDef(o) {
+  return {
+    strike:true, timing:o.timing,
+    collect: async ctx => {
+      let shape = ctx.p.pt.wide ? 'rook' : (typeof o.shape === 'function' ? o.shape(ctx) : o.shape);
+      if (o.timing === 'lobbed' && shape === 'single' && RULES.lobShape) shape = RULES.lobShape;
+      const t = await pickCell(ctx.ei, ALL, `${ctx.label}: pick a target cell on ${nm(ctx.ei)}'s field (${SHAPE_NAME[shape]}, ${o.timing === 'instant' ? '⚡ Instant' : '⏳ Lobbed'})`, shape);
+      return t == null ? null : { t, shape };
+    },
+    apply: async (ctx, { t, shape }) => {
+      if (ctx.p.pt.wide) { ctx.p.pt.wide = false; log('📏 Wide: Rook shape.'); }
+      const dmg = typeof o.dmg === 'function' ? o.dmg(ctx) : o.dmg;
+      const r = launch(ctx, { cells:shapeCells(shape, t), dmg, timing:o.timing, label:ctx.label, onHit:o.onHit ? d => o.onHit(ctx, d) : null });
+      if (o.after) o.after(ctx, r);
+    },
+  };
+}
+const pickOwnBuild = (ctx, what) => pickCell(ctx.pi, buildCells(ctx.p), `${ctx.label}: pick one of your empty cells for the ${what}`);
+const pickEnemyHazard = ctx => pickCell(ctx.ei, hazardCells(ctx.e), `${ctx.label}: pick an empty cell on ${nm(ctx.ei)}'s field`);
+function buildTower(ctx, type, cell, extra = {}) { ctx.p.towers[cell] = { type, asleep:false, age:0, built:S.turn, ...extra }; fx(ctx.pi, [cell], '✨'); log(`🏗️ ${ctx.p.name} builds a ${TOWERS[type].emoji} ${TOWERS[type].name} on ${coord(cell)}.`); }
+function placeHazard(ctx, type, cell, fieldIdx = ctx.ei, extra = {}) {
+  const f = S.players[fieldIdx];
+  const bonus = ctx.p.stance === 'trapper' ? ctx.p.charge : 0;
+  f.hazards[cell] = { type, turns:RULES.hazardTurns + bonus, owner:ctx.pi, ...extra }; fx(fieldIdx, [cell], '💨');
+  log(`${HAZARDS[type].emoji} ${ctx.p.name} places a ${HAZARDS[type].name} on ${f.name}'s ${coord(cell)}${bonus ? ` (Trapper: +${bonus} turns)` : ''}.`);
+}
+function towerPassive(p, cell) {
+  const t = p.towers[cell]; const bonus = p.stance === 'foreman' ? Math.min(2, p.charge) : 0;
+  if (t.type === 'well') { const n = (t.big && p.stance === 'hoard' ? 2 : 1) + bonus; gainWh(p, n); return `⛲ +${n} ✨`; }
+  if (t.type === 'pantry') { const n = t.step + 1 + bonus; const h = heal(p, n); t.step++; if (t.step >= 5) { delete p.towers[cell]; return `🍪 +${h} ❤️ (the Pantry crumbles)`; } return `🍪 +${h} ❤️`; }
+  return '';
+}
+function moveGlorp(fi, to, why) {
+  const f = S.players[fi]; f.pos = to; log(`🧭 ${f.name} moves to ${coord(to)} (${why}).`);
+  const h = f.hazards[to];
+  if (h && h.type === 'hole') {
+    f.holeLeft = S.cur === fi ? 2 : 1; log(`🕳️ ${f.name} falls into a Hole! Stuck until the end of their ${S.cur === fi ? 'next ' : ''}turn.`);
+    if (h.greedy && h.owner !== fi) { const n = Math.min(3, f.wh); f.wh -= n; gainWh(S.players[h.owner], n); log(`🐷 Greedy: ${nm(h.owner)} steals ${n} Whimsy.`); }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  PERK MOVES (33) v0.3: tag → the stance you may 🧘 Shift into after;
+//  combo = how the move works while you're IN that stance (costs 🔸).
+//  combo.cost: 1 | 2 | 'all' (finisher cash-in; the stance stays at 0🔸)
+// ════════════════════════════════════════════════════════════════
+const MOVES = {
+  // ── Universal ──
+  hearty:{ emoji:'❤️', name:'Hearty', pool:'universal', tag:'defence', st:'root', cost:2, text:'Heal 3.',
+    combo:{ stance:'soak', cost:1, text:'healing over your max HP becomes Whimsy' },
+    apply: async ctx => { const h = heal(ctx.p, 3); log(`❤️ ${ctx.p.name} heals ${h}.`); if (ctx.combo && 3 - h > 0) { gainWh(ctx.p, 3 - h); log(`🧽 +${3 - h} Whimsy from the overflow.`); } } },
+  second_helping:{ emoji:'🍽️', name:'Second Helping', pool:'universal', tag:'strike', st:'mirror', cost:2, strike:true, text:'Your last strike this turn hits again (same cells, same timing) for half damage, rounded up.',
+    combo:{ stance:'mirror', cost:1, text:'repeats the opponent’s last strike instead, fired from your Glorp' },
+    usable: ctx => ctx.combo ? !!ctx.e.lastStrikeAny : !!ctx.p.pt.lastStrike,
+    apply: async ctx => { const l = ctx.combo ? ctx.e.lastStrikeAny : ctx.p.pt.lastStrike;
+      launch(ctx, { cells:[...l.cells], dmg: ctx.combo ? l.dmg : Math.ceil(l.dmg / 2), timing:l.timing, label: ctx.combo ? `Second Helping (their ${l.label})` : 'Second Helping' }); } },
+  gourmet:{ emoji:'🍳', name:'Gourmet', pool:'universal', tag:'tower', st:'root', cost:3, tower:true, text:'Build a 🍪 Pantry: heals +1, +2, +3, +4, +5 at the start of your next 5 turns, then crumbles.',
+    combo:{ stance:'foreman', cost:1, text:'the Pantry starts at +2' },
+    collect: ctx => pickOwnBuild(ctx, 'Pantry'), apply: async (ctx, c) => buildTower(ctx, 'pantry', c, { step: ctx.combo ? 1 : 0 }) },
+  quick_learner:{ emoji:'🎒', name:'Quick Learner', pool:'universal', tag:'whimsy', st:'study', cost:1, text:'Your Whimsy cap is +2 for 3 turns.',
+    combo:{ stance:'study', cost:1, text:'+2 cap for the rest of the fight instead' },
+    apply: async ctx => { if (ctx.combo) { ctx.p.capPerm += 2; log(`🎒 ${ctx.p.name}'s cap is +2 for the rest of the fight.`); } else { ctx.p.capBoost = { n:2, turns:3 }; log(`🎒 ${ctx.p.name}'s cap is +2 for 3 turns.`); } } },
+  light_snack:{ emoji:'🍎', name:'Light Snack', pool:'universal', tag:'defence', st:'brace', cost:'snack', text:'+2 max HP, heal 2. Costs 1, then +1 every use (whole fight).',
+    combo:{ stance:'root', cost:1, text:'+4 max HP instead' },
+    apply: async ctx => { const m = ctx.combo ? 4 : 2; ctx.p.maxHp += m; const h = heal(ctx.p, 2); ctx.p.snackUses++; log(`🍎 ${ctx.p.name}: +${m} max HP (${ctx.p.maxHp}), heals ${h}.`); } },
+  warm_aura:{ emoji:'🕯️', name:'Warm Aura', pool:'universal', tag:'tower', st:'foreman', cost:3, tower:true, text:'Build a ⛲ Whimsy Well (+1 Whimsy at the start of your turn).',
+    combo:{ stance:'hoard', cost:1, text:'the Well pays +2 instead, while you stay in Hoard' },
+    collect: ctx => pickOwnBuild(ctx, 'Whimsy Well'), apply: async (ctx, c) => buildTower(ctx, 'well', c, { big: !!ctx.combo }) },
+  shared_meal:{ emoji:'🥘', name:'Shared Meal', pool:'universal', tag:'strike', st:'siege', cost:4, text:'⏳ King shape, 4 damage.',
+    combo:{ stance:'siege', cost:'all', text:'Queen shape instead, +1 damage per 🔸' },
+    ...strikeDef({ shape: ctx => ctx.combo ? 'queen' : 'king', timing:'lobbed', dmg: ctx => 4 + (ctx.combo ? ctx.cash : 0) }) },
+  mentors_glow:{ emoji:'🎓', name:"Mentor's Glow", pool:'universal', tag:'whimsy', st:'overcharge', cost:1, text:'+3 Whimsy if you have less HP than the opponent, otherwise +1.',
+    combo:{ stance:'soak', cost:1, text:'+2 more' },
+    apply: async ctx => { const n = (ctx.p.hp < ctx.e.hp ? 3 : 1) + (ctx.combo ? 2 : 0); gainWh(ctx.p, n); log(`🎓 +${n} Whimsy.`); } },
+  overclock:{ emoji:'⏩', name:'Overclock', pool:'universal', tag:'whimsy', st:'overcharge', cost:0, text:'+3 Whimsy now; take 3 damage (can’t be prevented).',
+    combo:{ stance:'overcharge', cost:'all', text:'take no damage, and +1 more Whimsy per 🔸' },
+    apply: async ctx => { const n = 3 + (ctx.combo ? ctx.cash : 0); gainWh(ctx.p, n);
+      if (!ctx.combo) ctx.p.hp -= 3;
+      log(`⏩ ${ctx.p.name} overclocks: +${n} Whimsy${ctx.combo ? ' (no damage)' : `, −3 HP (${ctx.p.hp} left)`}.`); checkWin(); } },
+  specialist:{ emoji:'🔍', name:'Specialist', pool:'universal', tag:'strike', st:'focus', cost:'x', strike:true, timing:'instant', text:'Discard X boosters (1✨ each, up to 5): X separate ⚡ Single hits of 1 damage.',
+    combo:{ stance:'focus', cost:'all', text:'the whole dump goes as one ⏳ Plus-shaped lob of X + 2 per 🔸' },
+    usable: ctx => ctx.p.hand.length > 0 && ctx.p.wh >= 1,
+    collect: async ctx => {
+      const p = ctx.p; const max = Math.min(5, p.hand.length, p.wh);
+      const picks = await choose(p.hand.map(id => ({ emoji:CARDS[id].emoji, label:CARDS[id].name, desc:CARDS[id].text.slice(0, 100) })), max, `🔍 Specialist: discard 1–${max} cards (1✨ each)`, true, 1);
+      if (!picks || !picks.length) return null;
+      const t = await pickCell(ctx.ei, ALL, `Specialist: pick a target cell (${ctx.combo ? '⏳ one lob' : `${picks.length} ⚡ hits`})`, 'single');
+      return t == null ? null : { picks, t };
+    },
+    apply: async (ctx, { picks, t }) => {
+      const p = ctx.p; const X = picks.length; p.wh -= X;
+      picks.sort((a, b) => b - a).forEach(k => S.discard.push(p.hand.splice(k, 1)[0]));
+      log(`🔍 ${p.name} discards ${X} card${X > 1 ? 's' : ''} (−${X}✨).`);
+      if (ctx.combo) launch(ctx, { cells:shapeCells('plus', t), dmg: X + 2 * ctx.cash, timing:'lobbed', label:'Specialist' });
+      else for (let k = 0; k < X && S.winner == null; k++) launch(ctx, { cells:[t], dmg:1, timing:'instant', label:`Specialist ${k + 1}/${X}` });
+    } },
+  polymath:{ emoji:'🧩', name:'Polymath', pool:'universal', tag:'strike', st:'flow', cost:2, text:'⏳ X shape. Damage = 1 + 2 per play you made earlier this turn (max 7).',
+    combo:{ stance:'focus', cost:'all', text:'+2 damage per 🔸' },
+    ...strikeDef({ shape:'x', timing:'lobbed', dmg: ctx => Math.min(7, 1 + 2 * (ctx.p.pt.plays.length - 1)) + (ctx.combo ? 2 * ctx.cash : 0) }) },
+  sibling_rivalry:{ emoji:'👊', name:'Sibling Rivalry', pool:'universal', tag:'strike', st:'focus', cost:1, text:'⚡ Single, 1 damage, or 2 if you were hit since your last turn.',
+    combo:{ stance:'brace', cost:1, text:'always 2 damage' },
+    ...strikeDef({ shape:'single', timing:'instant', dmg: ctx => (ctx.p.hitSince || ctx.combo) ? 2 : 1 }) },
+  // ── Gilded ──
+  coin_nose:{ emoji:'👃', name:'Coin Nose', pool:'gilded', tag:'whimsy', st:'soak', cost:1, text:'Steal 1 Whimsy per enemy tower (max 3).',
+    combo:{ stance:'hoard', cost:1, text:'steal 1 more' },
+    apply: async ctx => { const n = Math.min(Math.min(3, towerCount(ctx.e)) + (ctx.combo ? 1 : 0), ctx.e.wh); ctx.e.wh -= n; gainWh(ctx.p, n); log(`👃 ${ctx.p.name} sniffs out ${n} Whimsy.`); } },
+  treasure_sense:{ emoji:'💎', name:'Treasure Sense', pool:'gilded', tag:'whimsy', st:'study', cost:1, text:'Look at the top 3 boosters, keep 1 (the rest are discarded).',
+    combo:{ stance:'hoard', cost:1, text:'keep 2' },
+    apply: async ctx => {
+      const top = []; for (let k = 0; k < 3; k++) { if (!S.deck.length) { S.deck = shuffle(S.discard); S.discard = []; } if (S.deck.length) top.push(S.deck.pop()); }
+      const n = Math.min(ctx.combo ? 2 : 1, top.length);
+      const keep = await choose(top.map(id => ({ emoji:CARDS[id].emoji, label:CARDS[id].name, desc:CARDS[id].text.slice(0, 100), special:CARDS[id].special })), n, 'Treasure Sense: keep which?');
+      top.forEach((id, k) => keep.includes(k) ? ctx.p.hand.push(id) : S.discard.push(id)); log(`💎 ${ctx.p.name} keeps ${keep.length} card(s).`);
+    } },
+  midas_touch:{ emoji:'🖐️', name:'Midas Touch', pool:'gilded', tag:'hazard', st:'hoard', cost:2, text:'Place 🟨 Gold on an empty enemy cell (blocks; 3 turns). When it expires, you get +2 Whimsy.',
+    combo:{ stance:'trapper', cost:1, text:'place 2 Gold' },
+    collect: async ctx => { const a = await pickEnemyHazard(ctx); if (a == null) return null; if (!ctx.combo) return [a];
+      const b = await pickCell(ctx.ei, hazardCells(ctx.e).filter(i => i !== a), 'Midas Touch: the second Gold'); return b == null ? [a] : [a, b]; },
+    apply: async (ctx, cells) => cells.forEach(c => placeHazard(ctx, 'gold', c)) },
+  prospector:{ emoji:'⛏️', name:'Prospector', pool:'gilded', tag:'whimsy', st:'hoard', cost:1, text:'Once per turn: dig an empty cell on YOUR field for 1–5 Whimsy now. It becomes a 🕳️ Hole. Greed kills.',
+    combo:{ stance:'soak', cost:1, text:'dig on the enemy field instead (their trap, your Whimsy)' },
+    usable: ctx => !ctx.p.pt.prospectUsed,
+    collect: ctx => { const fi = ctx.combo ? ctx.ei : ctx.pi; return pickCell(fi, hazardCells(S.players[fi]), `Prospector: dig which cell on ${nm(fi)}'s field?`); },
+    apply: async (ctx, c) => { ctx.p.pt.prospectUsed = true; const n = 1 + rnd(5); gainWh(ctx.p, n); log(`⛏️ ${ctx.p.name} digs up ${n} Whimsy!`);
+      placeHazard(ctx, 'hole', c, ctx.combo ? ctx.ei : ctx.pi); } },
+  early_riser:{ emoji:'🌅', name:'Early Riser', pool:'gilded', tag:'move', st:'dodge', cost:0, text:'Only as your first play this turn: dash up to 2 cells in a straight line (any of 8 directions).',
+    combo:{ stance:'flow', cost:1, text:'usable at any point in the turn' },
+    usable: ctx => (ctx.combo || ctx.p.pt.plays.length === 0) && canMove(ctx.p),
+    collect: ctx => pickCell(ctx.pi, slideTargets(ctx.p, KING, 2), 'Early Riser: dash where?'),
+    apply: async (ctx, c) => moveGlorp(ctx.pi, c, 'Early Riser') },
+  gold_rush:{ emoji:'💰', name:'Gold Rush', pool:'gilded', tag:'strike', st:'overcharge', cost:'all', text:'Spend ALL your Whimsy (min 3): ⏳ Rook, damage = Whimsy spent.',
+    combo:{ stance:'overcharge', cost:'all', text:'over-cap Whimsy counts too; Queen shape if you spend 10+' },
+    ...strikeDef({ shape: ctx => (ctx.combo && ctx.p.wh >= 10) ? 'queen' : 'rook', timing:'lobbed', dmg: ctx => ctx.paid }) },
+  greedy:{ emoji:'🐷', name:'Greedy', pool:'gilded', tag:'hazard', st:'trapper', cost:2, text:'Place a 🕳️ Hole on an empty enemy cell. A Glorp that steps in is stuck until the end of its next turn, then the Hole fills.',
+    combo:{ stance:'hoard', cost:1, text:'if their Glorp falls in, you steal 3 Whimsy' },
+    collect: pickEnemyHazard, apply: async (ctx, c) => placeHazard(ctx, 'hole', c, ctx.ei, { greedy: !!ctx.combo }) },
+  // ── Titan ──
+  guardian:{ emoji:'🏦', name:'Guardian', pool:'titan', tag:'tower', st:'foreman', cost:3, tower:true, text:'Build a 🛡️ Bulwark: it tanks ⚡ strikes that travel through it to your Glorp (behind = closer to the back). Lobs ignore it.',
+    combo:{ stance:'brace', cost:2, text:'build a wall of 3 in a row' },
+    collect: async ctx => { const c = await pickOwnBuild(ctx, ctx.combo ? 'middle of the wall' : 'Bulwark'); if (c == null) return null;
+      return ctx.combo ? lineCells(c, 'row').filter(i => i === c || emptyCell(ctx.p, i)) : [c]; },
+    apply: async (ctx, cells) => cells.forEach(c => buildTower(ctx, 'bulwark', c)) },
+  aegis_shell:{ emoji:'🐢', name:'Aegis Shell', pool:'titan', tag:'defence', st:'brace', cost:1, text:'Until your next turn, your towers can’t be broken by ⚡ strikes.',
+    combo:{ stance:'brace', cost:1, text:'your Glorp is covered too (the next ⚡ hit deals 0)' },
+    apply: async ctx => { ctx.p.aegis = true; if (ctx.combo) ctx.p.aegisGlorp = true; log(`🐢 ${ctx.p.name}'s towers${ctx.combo ? ' and Glorp' : ''} are shelled until their next turn.`); } },
+  thick_skin:{ emoji:'🦏', name:'Thick Skin', pool:'titan', tag:'defence', st:'dodge', cost:1, text:'Nudge one ⚠️ lob aimed at you 1 cell in any direction.',
+    combo:{ stance:'dodge', cost:1, text:'nudge all of them' },
+    usable: ctx => S.lobbed.some(l => l.to === ctx.pi),
+    collect: async ctx => {
+      const mine = S.lobbed.filter(l => l.to === ctx.pi); let which = ctx.combo ? mine : [mine[0]];
+      if (!ctx.combo && mine.length > 1) { const r = await choose(mine.map(l => ({ emoji:'⚠️', label:`${l.label} (${l.dmg}) at ${l.cells.map(coord).join(' ')}`.slice(0, 100) })), 1, 'Thick Skin: nudge which lob?', true); if (!r) return null; which = [mine[r[0]]]; }
+      const d = await choose(DIRS8.map(([e, l]) => ({ emoji:e, label:l })), 1, 'Thick Skin: nudge it which way?', true); if (!d) return null;
+      return { which, dir: DIRS8[d[0]][2] };
+    },
+    apply: async (ctx, { which, dir }) => { which.forEach(l => { l.cells = l.cells.map(i => { const [r, c] = rc(i); return inb(r + dir[0], c + dir[1]) ? ix(r + dir[0], c + dir[1]) : null; }).filter(i => i != null); });
+      log(`🦏 ${ctx.p.name} nudges ${which.length} lob${which.length > 1 ? 's' : ''}.`); fx(ctx.pi, which.flatMap(l => l.cells), '🦏'); } },
+  shock_absorber:{ emoji:'🫧', name:'Shock Absorber', pool:'titan', tag:'defence', st:'soak', cost:5, text:'The next hit on you deals 0 and gives you that much Whimsy instead (it can go over your cap).',
+    combo:{ stance:'root', cost:2, text:'you also heal that much' },
+    apply: async ctx => { ctx.p.absorb = { heal: !!ctx.combo }; log(`🫧 ${ctx.p.name} braces to absorb the next hit.`); } },
+  stonewall:{ emoji:'🧱', name:'Stonewall', pool:'titan', tag:'hazard', st:'trapper', cost:2, text:'Place a 🟫 Brick on an empty enemy cell (blocks; 3 turns).',
+    combo:{ stance:'trapper', cost:1, text:'3 Bricks in a straight line' },
+    collect: async ctx => { const a = await pickEnemyHazard(ctx); if (a == null) return null; if (!ctx.combo) return [a];
+      const o = await choose([{ emoji:'↔️', label:'Along the row' }, { emoji:'↕️', label:'Along the column' }], 1, 'Stonewall: line direction?', true); if (!o) return null;
+      return lineCells(a, o[0] === 0 ? 'row' : 'col').filter(i => i === a || emptyCell(ctx.e, i)); },
+    apply: async (ctx, cells) => cells.forEach(c => placeHazard(ctx, 'brick', c)) },
+  rebound:{ emoji:'⚓', name:'Rebound', pool:'titan', tag:'defence', st:'mirror', cost:2, text:'Until your next turn you can’t be moved by the opponent, and the next ⚡ hit on you also hits the attacker for 1.',
+    combo:{ stance:'mirror', cost:1, text:'it also sends ⏳ lobs back' },
+    apply: async ctx => { ctx.p.anchored = true; ctx.p.rebound = true; if (ctx.combo) ctx.p.reboundLobs = true; log(`⚓ ${ctx.p.name} digs in${ctx.combo ? ' (lobs bounce too)' : ''}.`); } },
+  fortress:{ emoji:'🏰', name:'Fortress', pool:'titan', tag:'tower', st:'foreman', cost:2, text:'All your towers trigger their passive now.',
+    combo:{ stance:'foreman', cost:2, text:'they trigger twice' },
+    apply: async ctx => { const r = []; for (let k = 0; k < (ctx.combo ? 2 : 1); k++) Object.keys(ctx.p.towers).map(Number).filter(c => ctx.p.towers[c]).forEach(c => r.push(towerPassive(ctx.p, c))); log(`🏰 Fortress: ${r.filter(Boolean).join(', ') || 'nothing to trigger'}.`); } },
+  taunt:{ emoji:'📣', name:'Taunt', pool:'titan', tag:'strike', st:'trapper', cost:1, text:'⚡ Single, 1 damage. Until your next turn, +2 Whimsy each time you’re hit.',
+    combo:{ stance:'trapper', cost:2, text:'if they hit you, they can’t move on their next turn' },
+    ...strikeDef({ shape:'single', timing:'instant', dmg:1, after: ctx => { ctx.p.taunt = true; if (ctx.combo) ctx.p.tauntTrap = true; } }) },
+  // ── Prismatic ──
+  jackpot:{ emoji:'🎰', name:'Jackpot', pool:'prismatic', tag:'strike', st:'siege', cost:3, text:'⏳ X shape. Spin 3 reels: 4 damage per reel matching the first (4, 8 or 12).',
+    combo:{ stance:'mirror', cost:1, text:'re-spin one reel that missed' },
+    ...strikeDef({ shape:'x', timing:'lobbed', dmg: ctx => { const sy = ['🍒','🔔','💎','⭐']; const r = [sy[rnd(4)], sy[rnd(4)], sy[rnd(4)]];
+      log(`🎰 ${r.join(' ')}`);
+      if (ctx.combo) { const miss = [1, 2].find(k => r[k] !== r[0]); if (miss) { r[miss] = sy[rnd(4)]; log(`🪞 Re-spin reel ${miss + 1}: ${r.join(' ')}`); } }
+      const m = r.filter(x => x === r[0]).length; log(`🎰 ${m} match${m > 1 ? 'es' : ''}: ${4 * m} damage.`); return 4 * m; } }) },
+  wild_roll:{ emoji:'🌀', name:'Wild Roll', pool:'prismatic', tag:'strike', st:'siege', cost:2, text:'⏳ King shape, random 2–4 damage. The top of the range goes up by 1 each time you use it this fight (max 6).',
+    combo:{ stance:'siege', cost:'all', text:'roll 1 + 🔸 times, keep the highest' },
+    ...strikeDef({ shape:'king', timing:'lobbed', dmg: ctx => { const hi = Math.min(6, 4 + ctx.p.wildUses); ctx.p.wildUses++; const rolls = [];
+      for (let k = 0; k < 1 + (ctx.combo ? ctx.cash : 0); k++) rolls.push(2 + rnd(hi - 1));
+      const d = Math.max(...rolls); log(`🌀 Rolled ${rolls.join(', ')} (2–${hi}) → ${d}.`); return d; } }) },
+  double_down:{ emoji:'🃏', name:'Double Down', pool:'prismatic', tag:'strike', st:'focus', cost:1, text:'Your next strike this turn: 50% doubled, 50% halved.',
+    combo:{ stance:'flow', cost:1, text:'2 in 3 doubled' },
+    apply: async ctx => { ctx.p.pt.doubleDown = ctx.combo ? 'good' : true; log(`🃏 Double Down is armed${ctx.combo ? ' (2 in 3)' : ''}.`); } },
+  chaos_treat:{ emoji:'🍭', name:'Chaos Treat', pool:'prismatic', tag:'whimsy', st:'study', cost:1, text:'Random: +3 Whimsy / heal 3 / draw 2 / +1🔸 / sugar crash: −2 Whimsy.',
+    combo:{ stance:'study', cost:1, text:'roll twice, you pick' },
+    apply: async ctx => {
+      const O = [['✨', '+3 Whimsy', p => gainWh(p, 3)], ['❤️', 'heal 3', p => heal(p, 3)], ['🃏', 'draw 2', p => drawCards(p, 2)], ['🔸', '+1🔸', p => { if (p.stance) addCharge(p, 1); }], ['💥', 'sugar crash: −2 Whimsy', p => { p.wh = Math.max(0, p.wh - 2); }]];
+      let k = rnd(5);
+      if (ctx.combo) { const a = rnd(5), b = rnd(5); const r = await choose([a, b].map(x => ({ emoji:O[x][0], label:O[x][1] })), 1, '🍭 Chaos Treat: pick one'); k = r[0] === 0 ? a : b; }
+      O[k][2](ctx.p); log(`🍭 Treat: ${O[k][1]}.`);
+    } },
+  lucky_streak:{ emoji:'🍀', name:'Lucky Streak', pool:'prismatic', tag:'strike', st:'flow', cost:2, strike:true, timing:'instant', text:'⚡ Single, 1 damage, then a 50% chance to hit again (max 4 hits).',
+    combo:{ stance:'dodge', cost:1, text:'75% chance to keep going' },
+    collect: ctx => pickCell(ctx.ei, ALL, 'Lucky Streak: pick a target cell', 'single'),
+    apply: async (ctx, t) => { let hits = 1; while (hits < 4 && chance(ctx.combo ? 0.75 : 0.5)) hits++; log(`🍀 Streak of ${hits}!`);
+      for (let k = 0; k < hits && S.winner == null; k++) launch(ctx, { cells:[t], dmg:1, timing:'instant', label:'Lucky Streak' }); } },
+  spectrum:{ emoji:'🌈', name:'Spectrum', pool:'prismatic', tag:'arena', st:'flow', cost:2, text:'Set a random arena (not the current one).',
+    combo:{ stance:'flow', cost:1, text:'you pick it' },
+    apply: async ctx => { const ids = Object.keys(ARENAS).filter(a => a !== S.arena?.id);
+      let id = ids[rnd(ids.length)];
+      if (ctx.combo) { const r = await choose(ids.map(a => ({ emoji:ARENAS[a].emoji, label:ARENAS[a].name, desc:ARENAS[a].text })), 1, '🌈 Spectrum: pick the arena'); id = ids[r[0]]; }
+      setArena(id, ctx.p); } },
+};
+Object.entries(MOVES).forEach(([id, m]) => { if (m.strike && !m.timing) m.timing = 'instant'; });
+
+// ════════════════════════════════════════════════════════════════
+//  BOOSTER CARDS v0.3 (34 regular, no stance tags) + 13 ✦ Shift cards
+// ════════════════════════════════════════════════════════════════
+const moveCard = (o) => ({ ...o, tag:'move', usable: ctx => canMove(ctx.p), collect: ctx => pickCell(ctx.pi, o.targets(ctx.p), `${o.name}: move where?`), apply: async (ctx, c) => moveGlorp(ctx.pi, c, o.name) });
+const arenaCard = id => ({ emoji:ARENAS[id].emoji, name:ARENAS[id].name, tag:'arena', group:'Arena', cost:2, rarity:'U', text:`Arena (3 rounds): ${ARENAS[id].text}.`, apply: async ctx => setArena(id, ctx.p) });
+const CARDS = {
+  // Move
+  pawn:    moveCard({ emoji:'♟️', name:'Pawn', group:'Move', cost:0, rarity:'C', copies:6, text:'Move 1 cell straight (an extra Step).', targets: f => stepTargets(f, ORTH) }),
+  king:    moveCard({ emoji:'👑', name:'King', group:'Move', cost:1, rarity:'C', copies:6, text:'Move 1 cell in any direction.', targets: f => stepTargets(f, KING) }),
+  knight:  moveCard({ emoji:'🐴', name:'Knight', group:'Move', cost:1, rarity:'C', text:'Jump in an L, over anything.', targets: f => stepTargets(f, KNIGHT) }),
+  rook:    moveCard({ emoji:'🗼', name:'Rook', group:'Move', cost:1, rarity:'U', text:'Slide any distance straight.', targets: f => slideTargets(f, ORTH) }),
+  bishop:  moveCard({ emoji:'⛪', name:'Bishop', group:'Move', cost:1, rarity:'U', text:'Slide any distance diagonally.', targets: f => slideTargets(f, DIAG) }),
+  queen:   moveCard({ emoji:'👸', name:'Queen', group:'Move', cost:2, rarity:'R', text:'Slide any distance in any direction.', targets: f => slideTargets(f, KING) }),
+  castling:{ emoji:'🔄', name:'Castling', group:'Move', tag:'move', cost:1, rarity:'U', text:'Swap places with one of your towers (not while standing in a hazard).',
+    usable: ctx => canMove(ctx.p) && towerCount(ctx.p) > 0 && !ctx.p.hazards[ctx.p.pos],
+    collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.towers).map(Number), 'Castling: swap with which tower?'),
+    apply: async (ctx, c) => { const p = ctx.p; p.towers[p.pos] = p.towers[c]; delete p.towers[c]; p.pos = c; log(`🔄 ${p.name} castles to ${coord(c)}.`); } },
+  // Fuel
+  pep:     { emoji:'🎉', name:'Pep Talk', group:'Fuel', tag:'whimsy', cost:0, rarity:'C', text:'+2 Whimsy.', apply: async ctx => gainWh(ctx.p, 2) },
+  sugar:   { emoji:'🧃', name:'Sugar Rush', group:'Fuel', tag:'whimsy', cost:0, rarity:'U', text:'+4 Whimsy now; no income at the start of your next turn.', apply: async ctx => { gainWh(ctx.p, 4); ctx.p.noIncome = true; } },
+  pick:    { emoji:'🤏', name:'Pickpocket', group:'Fuel', tag:'whimsy', cost:1, rarity:'U', text:'Steal 2 Whimsy.', apply: async ctx => { const n = Math.min(2, ctx.e.wh); ctx.e.wh -= n; gainWh(ctx.p, n); log(`🤏 Stole ${n}.`); } },
+  gofish:  { emoji:'🎣', name:'Go Fish', group:'Fuel', tag:'whimsy', cost:1, rarity:'C', text:'Draw 2.', apply: async ctx => drawCards(ctx.p, 2) },
+  spy:     { emoji:'🔭', name:'Spyglass', group:'Fuel', tag:'whimsy', cost:0, rarity:'U', text:'See 2 random cards in the opponent’s hand.',
+    apply: async ctx => { const h = shuffle([...ctx.e.hand]).slice(0, 2); await choose([h.length ? h.map(id => `${CARDS[id].emoji} ${CARDS[id].name}`).join(' and ') : 'Their hand is empty'], 0, `🔭 ${ctx.e.name} holds…`); } },
+  // Charge
+  windup:  { emoji:'🔋', name:'Wind Up', group:'Charge', tag:'stance', cost:0, rarity:'C', text:'+1🔸 to your current stance.', usable: ctx => !!ctx.p.stance && ctx.p.charge < RULES.chargeMax, apply: async ctx => { addCharge(ctx.p, 1); log(`🔋 ${ctx.p.name}: ${ctx.p.charge}🔸.`); } },
+  meditate:{ emoji:'🧘', name:'Meditate', group:'Charge', tag:'stance', cost:1, rarity:'C', text:'+2🔸, but you can’t strike for the rest of this turn.', usable: ctx => !!ctx.p.stance, apply: async ctx => { addCharge(ctx.p, 2); ctx.p.pt.noStrike = true; log(`🧘 ${ctx.p.name} meditates: ${ctx.p.charge}🔸, no strikes this turn.`); } },
+  drain:   { emoji:'🫗', name:'Drain', group:'Charge', tag:'stance', cost:1, rarity:'U', text:'The opponent loses 2🔸.', usable: ctx => ctx.e.charge > 0, apply: async ctx => { addCharge(ctx.e, -2); log(`🫗 ${ctx.e.name} is drained to ${ctx.e.charge}🔸.`); } },
+  surge:   { emoji:'💫', name:'Surge', group:'Charge', tag:'stance', cost:2, rarity:'R', text:'Double your 🔸 (max 5).', usable: ctx => ctx.p.charge > 0, apply: async ctx => { addCharge(ctx.p, ctx.p.charge); log(`💫 ${ctx.p.name} surges to ${ctx.p.charge}🔸.`); } },
+  // Boost
+  discount:{ emoji:'🏷️', name:'Discount', group:'Boost', tag:'whimsy', cost:0, rarity:'C', text:'Your next perk move this turn costs 2 less.', apply: async ctx => { ctx.p.pt.discount = true; } },
+  wide:    { emoji:'📏', name:'Wide', group:'Boost', tag:'strike', cost:1, rarity:'U', text:'Your next strike this turn becomes Rook shape.', apply: async ctx => { ctx.p.pt.wide = true; } },
+  spicy:   { emoji:'🌶️', name:'Spicy', group:'Boost', tag:'strike', cost:1, rarity:'U', text:'Your next ⏳ lob this turn deals +2.', apply: async ctx => { ctx.p.pt.spicy = true; } },
+  pinpoint:{ emoji:'📍', name:'Pinpoint', group:'Boost', tag:'strike', cost:1, rarity:'U', text:'Your next ⚡ strike ignores stances and Bulwarks.', apply: async ctx => { ctx.p.pt.pinpoint = true; } },
+  encore:  { emoji:'🔁', name:'Encore', group:'Boost', tag:'whimsy', cost:2, rarity:'R', text:'Use your last perk move again (this card’s 2✨ is the whole cost).',
+    usable: ctx => !!ctx.p.pt.lastPerk, apply: async ctx => { await usePerk(ctx.p.pt.lastPerk, { free:true }); } },
+  hammer:  { emoji:'🔨', name:'Hammer Time', group:'Boost', tag:'tower', cost:0, rarity:'U', text:'Your next tower this turn costs 2 less.', apply: async ctx => { ctx.p.pt.hammer = true; } },
+  // Disrupt
+  shove:   { emoji:'💨', name:'Shove', group:'Disrupt', tag:'move', cost:1, rarity:'C', text:'Push the enemy Glorp 1 cell straight (into an empty cell or a 🕳️ Hole).',
+    usable: ctx => !ctx.e.anchored,
+    collect: ctx => pickCell(ctx.ei, stepTargets(ctx.e, ORTH), 'Shove: push them where?'), apply: async (ctx, c) => moveGlorp(ctx.ei, c, 'Shoved') },
+  sticky:  { emoji:'🍯', name:'Sticky Floor', group:'Disrupt', tag:'move', cost:2, rarity:'U', text:'The opponent can’t Step or use movement cards on their next turn.', apply: async ctx => { ctx.e.stuck = true; log(`🍯 ${ctx.e.name} is stuck next turn.`); } },
+  skip:    { emoji:'⏭️', name:'Skip', group:'Disrupt', tag:'whimsy', cost:5, rarity:'R', text:'The opponent skips their next turn (they still get Whimsy and cards).', apply: async ctx => { ctx.e.skip = true; log(`⏭️ ${ctx.e.name} will skip their next turn.`); } },
+  demolish:{ emoji:'🧨', name:'Demolish', group:'Disrupt', tag:'tower', cost:2, rarity:'C', text:'Destroy one enemy tower.',
+    usable: ctx => towerCount(ctx.e) > 0,
+    collect: ctx => pickCell(ctx.ei, Object.keys(ctx.e.towers).map(Number), 'Demolish: which tower?'), apply: async (ctx, c) => { log(`🧨 ${TOWERS[ctx.e.towers[c].type].name} demolished.`); delete ctx.e.towers[c]; } },
+  sweep:   { emoji:'🧹', name:'Sweep', group:'Disrupt', tag:'hazard', cost:1, rarity:'C', text:'Remove one hazard from your field.',
+    usable: ctx => Object.keys(ctx.p.hazards).length > 0,
+    collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.hazards).map(Number), 'Sweep: which hazard?'),
+    apply: async (ctx, c) => { delete ctx.p.hazards[c]; if (ctx.p.pos === c) ctx.p.holeLeft = 0; log('🧹 Swept.'); } },
+  // Tower tools
+  jar:     { emoji:'🫙', name:'Savings Jar', group:'Tower', tag:'tower', cost:1, rarity:'U', text:'Build a Jar. Your ⚡ strikes this turn go into it instead of hitting. Any later turn, 🎆 Pop it to topple: Rook damage = stored (1✨ per 3).',
+    collect: ctx => pickOwnBuild(ctx, 'Savings Jar'), apply: async (ctx, c) => { buildTower(ctx, 'jar', c, { stored:0 }); ctx.p.pt.jarFill = c; log('🫙 This turn, your ⚡ strikes go into the Jar.'); } },
+  selloff: { emoji:'💸', name:'Sell Off', group:'Tower', tag:'tower', cost:0, rarity:'U', text:'Destroy one of your towers: +Whimsy = rounds it was up (max 5).',
+    usable: ctx => towerCount(ctx.p) > 0,
+    collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.towers).map(Number), 'Sell Off: which tower?'),
+    apply: async (ctx, c) => { const t = ctx.p.towers[c]; const n = Math.min(5, Math.floor((S.turn - t.built) / 2)); delete ctx.p.towers[c]; gainWh(ctx.p, n); log(`💸 Sold the ${TOWERS[t.type].name} for ${n} Whimsy.`); } },
+  breakfast:{ emoji:'🧁', name:'Big Breakfast', group:'Tower', tag:'whimsy', cost:2, rarity:'R', text:'+1 Whimsy cap for the rest of the fight.', apply: async ctx => { ctx.p.capPerm++; log(`🧁 ${ctx.p.name}'s cap +1 for the fight.`); } },
+  // Arena
+  bloom: arenaCard('bloom'), whirlwind: arenaCard('whirlwind'), quake: arenaCard('quake'), snackrain: arenaCard('snackrain'),
+};
+// ✦ Shift cards: one per stance, their only job is to shift you (a lucky break)
+Object.keys(STANCES).forEach(st => {
+  CARDS['shift_' + st] = { emoji:STANCES[st].emoji, name:`✦ Shift → ${STANCES[st].name}`, group:'✦ Shift', tag:'stance', cost:0, rarity:'S', special:true,
+    text:`Shift into ${STANCES[st].name} (you lose all 🔸). ${STANCES[st].text}.`,
+    usable: ctx => ctx.p.stance !== st,
+    collect: async ctx => (await confirmShift(ctx.p, st)) ? true : null,
+    apply: async ctx => enterStance(ctx.p, st) };
+});
+function setArena(id, p) { S.arena = { id, turns:RULES.arenaTurns }; log(`${ARENAS[id].emoji} ${p.name} sets the arena: ${ARENAS[id].name}: ${ARENAS[id].text}.`); }
+
+const HEROES = {
+  Golden:    { emoji:'🪙', name:'Coin Flick',  st:'hoard', text:'⚡ Single, 1 damage. If it hits the Glorp, get 1 Whimsy back.', def: strikeDef({ shape:'single', timing:'instant', dmg:1, onHit: (ctx, d) => { if (d > 0) { gainWh(ctx.p, 1); log('🪙 +1 Whimsy back.'); } } }) },
+  Titan:     { emoji:'🛡️', name:'Shell Bash',  st:'brace', text:'⚡ Single, 1 damage.', def: strikeDef({ shape:'single', timing:'instant', dmg:1 }) },
+  Prismatic: { emoji:'🔮', name:'Sparkle Zap', st:'flow',  text:'⚡ Single, 1 damage, with a 50% chance of +1.', def: strikeDef({ shape:'single', timing:'instant', dmg: () => chance(0.5) ? 2 : 1 }) },
+};
+
+// ════════════════════════════════════════════════════════════════
+//  PLAY PIPELINE
+// ════════════════════════════════════════════════════════════════
+let busy = false;
+function ctxFor() { return { p:P(), e:E(), pi:S.cur, ei:other(S.cur) }; }
+function perkCost(p, def, free) {
+  if (free) return 0;
+  if (def.cost === 'all') return p.wh;
+  if (def.cost === 'x') return 0;
+  let c = def.cost === 'snack' ? 1 + p.snackUses : def.cost;
+  if (def.pool === TRAITS[p.trait].pool && c > 1) c = Math.max(1, c - 1); // trait affinity
+  if (def.tower && p.stance === 'foreman') c = Math.max(0, c - 1);
+  if (p.pt.discount) c = Math.max(0, c - 2);
+  if (def.tower && p.pt.hammer) c = Math.max(0, c - 2);
+  return c;
+}
+const comboCostTxt = cb => cb.cost === 'all' ? 'cash in all 🔸' : `${cb.cost}🔸`;
+// which ways can this move be used right now?
+function moveModes(p, id, ctx) {
+  const d = MOVES[id]; const cb = d.combo;
+  if (RULES.lobOncePerTurn && d.timing === 'lobbed' && p.pt.uses[id]) return { normal:false, combo:false };
+  const normal = (!d.strike || canStrike(p, false)) && (!d.usable || d.usable({ ...ctx, combo:false }));
+  const ready = !!cb && p.stance === cb.stance && (cb.cost === 'all' ? p.charge >= 1 : p.charge >= cb.cost);
+  const combo = ready && (!d.strike || canStrike(p, cb.stance === 'focus')) && (!d.usable || d.usable({ ...ctx, combo:true }));
+  return { normal, combo };
+}
+function recordPlay(p, tag) {
+  const last = p.pt.plays[p.pt.plays.length - 1];
+  p.pt.plays.push(tag);
+  if (last === tag && !p.pt.chainUsed) { p.pt.chainUsed = true; gainWh(p, 1); log(`🔗 Chain bonus (${TAGS[tag]} twice): +1 Whimsy.`); }
+}
+async function runAction(def, ctx, cost, onPaid) {
+  if (cost > ctx.p.wh) return false;
+  const target = def.collect ? await def.collect(ctx) : true;
+  if (target == null) { render(); return false; }
+  ctx.p.wh -= cost; ctx.paid = cost;
+  onPaid && onPaid();
+  recordPlay(ctx.p, def.tag);
+  await def.apply(ctx, target);
+  return true;
+}
+async function usePerk(id, opt = {}) {
+  if (busy && !opt.free) return; busy = true;
+  try {
+    const p = P(); const baseDef = MOVES[id];
+    if (streakApplies(baseDef) && p.pt.locked[id]) return;
+    if (baseDef.cost === 'all' && p.wh < 3 && !opt.free) return;
+    const ctx = { ...ctxFor(), label:baseDef.name };
+    const modes = moveModes(p, id, ctx);
+    if (!modes.normal && !modes.combo) return toast(`Can't use ${baseDef.name} right now.`);
+    let useCombo = modes.combo && !modes.normal;
+    if (modes.combo && modes.normal) {
+      const cb = baseDef.combo;
+      const r = await choose([{ emoji:'💥', label:`Combo: ${cb.text}`.slice(0, 100), desc:`${STANCES[cb.stance].emoji} ${STANCES[cb.stance].name} · ${comboCostTxt(cb)}` }, { emoji:baseDef.emoji, label:'Normal', desc:baseDef.text.slice(0, 100) }], 1, `${baseDef.emoji} ${baseDef.name}: combo or normal?`, true);
+      if (!r) { render(); return; }
+      useCombo = r[0] === 0;
+    }
+    ctx.combo = useCombo;
+    const failP = streakApplies(baseDef) ? streakFail(p, id) : 0;
+    const def = !failP ? baseDef : { ...baseDef, apply: async (c, t) => {
+      if (chance(failP)) { p.pt.locked[id] = true; log(`🔁 ${baseDef.emoji} ${baseDef.name} fizzles (${Math.round(failP * 100)}% streak). Locked this turn.`); return; }
+      await baseDef.apply(c, t);
+    } };
+    const cost = perkCost(p, def, opt.free);
+    const ok = await runAction(def, ctx, cost, () => {
+      log(`${def.emoji} ${p.name} uses ${def.name}${opt.free ? ' (Encore)' : ''}.`);
+      if (p.pt.discount && !opt.free && def.cost !== 'all' && def.cost !== 'x') p.pt.discount = false;
+      if (def.tower && p.pt.hammer && !opt.free) p.pt.hammer = false;
+      if (ctx.combo) {
+        const cb = def.combo;
+        if (cb.cost === 'all') { ctx.cash = p.charge; p.charge = 0; log(`💥 Combo! ${p.name} cashes in ${ctx.cash}🔸 (${STANCES[cb.stance].name}): ${cb.text}.`); }
+        else { p.charge -= cb.cost; log(`💥 Combo (${STANCES[cb.stance].emoji} −${cb.cost}🔸): ${cb.text}.`); }
+      }
+    });
+    if (ok) { p.pt.lastPerk = id; p.pt.uses[id] = (p.pt.uses[id] || 0) + 1; p.pt.lastTag = def.st; }
+  } finally { if (!opt.free) busy = false; afterAction(); }
+}
+async function playCard(handIdx) {
+  if (busy) return; busy = true;
+  try {
+    const p = P(); const id = p.hand[handIdx]; const def = CARDS[id];
+    const ctx = { ...ctxFor(), label:def.name };
+    if (def.usable && !def.usable(ctx)) return toast(`Can't play ${def.name} right now.`);
+    await runAction(def, ctx, def.cost, () => { p.hand.splice(p.hand.indexOf(id), 1); S.discard.push(id); log(`${def.emoji} ${p.name} plays ${def.name}.`); });
+  } finally { busy = false; afterAction(); }
+}
+async function useStep() {
+  if (busy) return; const p = P(); if (p.pt.stepUsed || !canMove(p) || p.wh < RULES.stepCost) return; busy = true;
+  try {
+    const def = { tag:'move', collect: ctx => pickCell(ctx.pi, stepTargets(ctx.p, ORTH), '👣 Step: move 1 cell straight'), apply: async (ctx, c) => { p.pt.stepUsed = true; moveGlorp(ctx.pi, c, 'Step'); } };
+    await runAction(def, { ...ctxFor(), label:'Step' }, RULES.stepCost);
+  } finally { busy = false; afterAction(); }
+}
+async function useHero() {
+  if (busy) return; const p = P(); if (p.pt.heroUsed || p.wh < RULES.heroCost || !canStrike(p)) return; busy = true;
+  try {
+    const h = HEROES[p.trait];
+    const def = { ...h.def, tag:'strike' };
+    const ok = await runAction(def, { ...ctxFor(), label:h.name }, RULES.heroCost, () => log(`${h.emoji} ${p.name} uses ${h.name}.`));
+    if (ok) { p.pt.heroUsed = true; p.pt.lastTag = h.st; }
+  } finally { busy = false; afterAction(); }
+}
+async function useShift() {
+  if (busy) return; const p = P(); const st = p.pt.lastTag; if (!st || st === p.stance) return; busy = true;
+  try { if (await confirmShift(p, st)) { enterStance(p, st); p.pt.lastTag = null; } }
+  finally { busy = false; afterAction(); }
+}
+const popReady = (p, t) => t.type === 'jar' ? (t.stored > 0 && t.built < S.turn) : (t.age || 0) >= (RULES.mature[t.type] || 99);
+function popPreview(t) {
+  if (t.type === 'well') return `+${Math.min(8, 2 * t.age)} Whimsy`;
+  if (t.type === 'pantry') { let h = 0; for (let k = t.step + 1; k <= 5; k++) h += k; return `heal ${h}`; }
+  if (t.type === 'bulwark') return 'next ⚡ hit halved + 1 damage to them';
+  return `${t.stored} damage, ${Math.ceil(t.stored / 3)}✨`;
+}
+async function floopMenu() {
+  if (busy) return; busy = true;
+  try {
+    const p = P(); const list = Object.entries(p.towers).filter(([, t]) => popReady(p, t));
+    const r = await choose(list.map(([c, t]) => ({ emoji:TOWERS[t.type].emoji, label:`🎆 Pop ${TOWERS[t.type].name} (${coord(+c)}): ${popPreview(t)}`.slice(0, 100), desc: t.type === 'jar' ? 'Topple it onto their field (Rook shape).' : `${TOWERS[t.type].pop}. The tower is destroyed.` })), 1, '🎆 Pop which tower? (it breaks)', true);
+    if (!r) return;
+    const cell = +list[r[0]][0]; const t = p.towers[cell];
+    if (t.type === 'jar') {
+      const cost = Math.ceil(t.stored / 3); if (cost > p.wh) return toast(`Toppling costs ${cost}✨.`);
+      if (!canStrike(p)) return toast(`You can't strike right now (${p.pt.noStrike ? 'Meditate' : stTxt(p.stance)}).`);
+      const tgt = await pickCell(other(S.cur), ALL, `🫙 Topple the Jar (${t.stored} damage, Rook shape): aim where?`, 'rook'); if (tgt == null) return;
+      p.wh -= cost; const dmg = t.stored; delete p.towers[cell]; log(`🫙 ${p.name} topples the Jar (−${cost}✨)!`);
+      launch({ ...ctxFor() }, { cells:shapeCells('rook', tgt), dmg, timing:'instant', label:'Savings Jar' }); return;
+    }
+    const prev = popPreview(t); delete p.towers[cell]; fx(S.cur, [cell], '🎆');
+    if (t.type === 'well') p.wh += Math.min(8, 2 * t.age);
+    if (t.type === 'pantry') { let h = 0; for (let k = t.step + 1; k <= 5; k++) h += k; heal(p, h); }
+    if (t.type === 'bulwark') { p.floopBrace = true; dealDamage(other(S.cur), 1, 'instant', S.cur, true); }
+    log(`🎆 ${p.name} pops the ${TOWERS[t.type].emoji} ${TOWERS[t.type].name}: ${prev}.`);
+  } finally { busy = false; afterAction(); }
+}
+function afterAction() { render(); if (S.winner != null) stopTimer(); }
+
+// ════════════════════════════════════════════════════════════════
+//  TURN FLOW
+// ════════════════════════════════════════════════════════════════
+function startTurn() {
+  const p = P(); p.pt = freshTurn();
+  log(`── Turn ${S.turn}: ${p.name} ──`);
+  // ⏳ lobs aimed at me land NOW, at the start of my turn: no chance to walk out (Thick Skin, Dodge etc. must be set beforehand)
+  const mine = RULES.lobLanding === 'start' ? S.lobbed.filter(l => l.to === S.cur) : []; S.lobbed = S.lobbed.filter(l => !mine.includes(l));
+  mine.forEach((l, k) => { if (S.winner != null) return;
+    if (p.nudge && (p.nudge.all || k === 0)) { const [dr, dc] = p.nudge.dir; l.cells = l.cells.map(i => { const [r, c] = rc(i); return inb(r + dr, c + dc) ? ix(r + dr, c + dc) : null; }).filter(i => i != null); log(`🦏 Thick Skin: ${l.label} lands 1 cell off.`); }
+    log(`⏳ ${nm(l.from)}'s ${l.label} lands!`); resolveStrike(l.from, l.to, l); });
+  if (S.winner != null) { render(); return; }
+  p.anchored = false; p.taunt = false; p.tauntTrap = false; p.aegis = false; p.aegisGlorp = false; p.rebound = false; p.reboundLobs = false; p.floopBrace = false; p.nudge = null;
+  // hazards on my field tick down (a Hole with a Glorp in it waits)
+  Object.entries(p.hazards).forEach(([c, h]) => { if (h.type === 'hole' && +c === p.pos && p.holeLeft) return; h.turns--; if (h.turns <= 0) { delete p.hazards[c]; if (h.type === 'gold') { gainWh(S.players[h.owner], 2); log(`🟨 Gold expires: ${nm(h.owner)} +2 Whimsy.`); } } });
+  // stance charge
+  if (p.stance) {
+    if (p.stance === 'focus') { p.capLoss++; log(`🎯 Focus: ${p.name}'s max Whimsy −1 for the fight.`); }
+    addCharge(p, 1);
+  }
+  // income
+  if (p.noIncome) { p.noIncome = false; log(`🧃 Sugar crash: no income for ${p.name}.`); }
+  else gainWh(p, RULES.income);
+  if (S.arena?.id === 'bloom') gainWh(p, 1);
+  if (p.stance === 'hoard' && p.charge) { gainWh(p, p.charge); log(`🐿️ Hoard pays ${p.name} +${p.charge}.`); }
+  if (p.stance === 'root' && p.charge) { const h = heal(p, p.charge); if (h) log(`🌱 Root heals ${p.name} ${h}.`); }
+  // towers
+  const tw = [];
+  Object.keys(p.towers).map(Number).forEach(c => { const t = p.towers[c]; t.age = (t.age || 0) + 1; const r = towerPassive(p, c); if (r) tw.push(r); });
+  if (tw.length) log(`🏗️ ${p.name}'s towers: ${tw.join(', ')}.`);
+  if (S.arena?.id === 'snackrain') heal(p, 1);
+  if (S.arena?.id === 'whirlwind' && !p.anchored) { const o = stepTargets(p, ORTH); if (o.length) moveGlorp(S.cur, o[rnd(o.length)], '🌪️ Whirlwind'); }
+  const handBefore = p.hand.length; drawCards(p, RULES.draw + (p.stance === 'study' ? 1 : 0)); p.pt.drawn = p.hand.slice(handBefore); p.pt.phase = p.hand.length > handMax(p) ? 'cards' : 'act'; // the Cards phase only shows up when you're over the hand limit
+  p.boxedAtStart = isBoxed(p);
+  if (p.boxedAtStart) log(`🟫 ${p.name} is boxed in! Escape this turn or be Bricked.`);
+  if (p.skip) { p.skip = false; log(`⏭️ ${p.name} skips this turn.`); render(); setTimeout(() => endTurn(true), 400); return; }
+  startTimer(); render();
+  if (npcTurnNow()) { setTimeout(() => npcRun(false), RULES.npcDelay); return; }
+  if (document.getElementById('optCurtain').checked && !BRIDGE.on && !NPC.on) curtain();
+}
+function endTurn(forced) {
+  if (busy || S.winner != null) return;
+  const p = P();
+  if (p.hand.length > handMax(p)) {
+    if (!forced) { panel = { mode:'discard', thenEnd:true }; render(); return; }
+    while (p.hand.length > handMax(p)) S.discard.push(p.hand.splice(rnd(p.hand.length), 1)[0]);
+  }
+  stopTimer();
+  if (RULES.lobLanding === 'end') { const mine = S.lobbed.filter(l => l.to === S.cur); S.lobbed = S.lobbed.filter(l => l.to !== S.cur);
+    mine.forEach(l => { if (S.winner == null) { log(`⏳ ${nm(l.from)}'s ${l.label} lands!`); resolveStrike(l.from, l.to, l); } }); if (S.winner != null) return render(); }
+  if (p.boxedAtStart && isBoxed(p)) { S.winner = other(S.cur); log(`🟫 ${p.name} is BRICKED! ${nm(S.winner)} wins.`); return render(); }
+  p.stuck = p.stuckNext; p.stuckNext = false; p.hitSince = false;
+  if (p.holeLeft) { p.holeLeft--; if (!p.holeLeft && p.hazards[p.pos]?.type === 'hole') { delete p.hazards[p.pos]; log(`🕳️ ${p.name} climbs out; the Hole fills.`); } }
+  if (p.capBoost) { p.capBoost.turns--; if (p.capBoost.turns <= 0) p.capBoost = null; }
+  if (p.wh > cap(p)) { if (p.stance === 'overcharge') log(`🌩️ ${p.wh - cap(p)} over-cap Whimsy fizzles away.`); p.wh = cap(p); }
+  if (S.arena) { S.arena.turns--; if (S.arena.turns <= 0) {
+    const a = S.arena.id; log(`${ARENAS[a].emoji} ${ARENAS[a].name} fades.`); S.arena = null;
+    if (a === 'quake') { S.players.forEach(f => { f.towers = {}; f.hazards = {}; f.holeLeft = 0; }); log('🌋 QUAKE! Every tower and hazard on both fields is destroyed.'); }
+  } }
+  S.cur = other(S.cur); S.turn++;
+  startTurn();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  TIMER + CURTAIN
+// ════════════════════════════════════════════════════════════════
+let timerId = null, timeLeft = 0;
+function startTimer() {
+  stopTimer(); if (!document.getElementById('optTimer').checked || claudeTurn()) return;
+  timeLeft = RULES.timerSec;
+  timerId = setInterval(() => {
+    timeLeft--; document.getElementById('timerLbl').textContent = `⏱️ ${timeLeft}s`;
+    if (timeLeft <= 0) {
+      stopTimer(); const p = P(); p.timeouts++; log(`⏱️ ${p.name} ran out of time (${p.timeouts}/${RULES.timeoutForfeit}).`);
+      if (p.timeouts >= RULES.timeoutForfeit) { S.winner = other(S.cur); log(`🏳️ ${p.name} forfeits.`); render(); return; }
+      cancelPick(); busy = false; endTurn(true);
+    }
+  }, 1000);
+}
+function stopTimer() { clearInterval(timerId); timerId = null; document.getElementById('timerLbl').textContent = ''; }
+function curtain() {
+  showModal(`<h2>Pass to ${P().name}</h2><p>Hands are hidden. Click when ${P().name} is ready.</p><button class="primary" id="cOk">I'm ${P().name}</button>`);
+  document.getElementById('cOk').onclick = hideModal;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  DISCORD MOCK UI (max 5 action rows; a row = up to 5 buttons OR one select)
+// ════════════════════════════════════════════════════════════════
+let panel = { mode:'main' };
+let pick = null;
+let chooser = null;
+let showFullLog = false;
+let openSelect = null;
+let selectDraft = {};
+
+function pickCell(field, legal, prompt, shape) {
+  return new Promise(resolve => {
+    if (!legal.length) { toast('No legal target.'); return resolve(null); }
+    pick = { field, legal:new Set(legal), prompt, shape, resolve }; panel = { mode:'target' }; render();
+  });
+}
+function cancelPick() { if (pick) { const r = pick.resolve; pick = null; panel = { mode:'main' }; r(null); } }
+// options: strings or {label, desc, emoji, special}; n = max picks (0 = info only); min = min picks (default n)
+function choose(options, n, title, allowCancel = false, min = null) {
+  return new Promise(resolve => {
+    chooser = { title, n, min: min == null ? n : min, resolve, allowCancel, options: options.map(o => typeof o === 'string' ? { label:o } : o) };
+    panel = { mode:'choose' }; render();
+  });
+}
+function finishChoose(result) { const c = chooser; chooser = null; panel = { mode:'main' }; c.resolve(result); }
+function showModal(html) { document.getElementById('modalBox').innerHTML = html; document.getElementById('modal').classList.remove('hidden'); }
+function hideModal() { document.getElementById('modal').classList.add('hidden'); }
+let toastMsg = ''; let toastTimer = null;
+function toast(t) { toastMsg = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastMsg = ''; render(); }, 2500); render(); }
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ── FX: quick emoji flashes (on Discord: 1–2 quick edits of the battle message) ──
+let FX = [];
+function fx(fi, cells, emoji, ms = 700) {
+  if (!RULES.fx || !cells || !cells.length || typeof window === 'undefined') return;
+  const e = { fi, cells:new Set(cells), emoji }; FX.push(e); if (S) render();
+  setTimeout(() => { FX = FX.filter(x => x !== e); if (S) render(); }, ms);
+}
+// ── the public battle message ─────────────────────────────────────
+const GLORP_EMOJI = ['🟡', '🟣'];
+function cellEmoji(fi, i, noFx = false) {
+  const f = S.players[fi];
+  if (!noFx) { const e = [...FX].reverse().find(x => x.fi === fi && x.cells.has(i)); if (e) return e.emoji; }
+  const warned = S.lobbed.some(l => l.to === fi && l.cells.includes(i));
+  if (f.pos === i) return warned ? '❗' : (f.holeLeft ? '🫠' : GLORP_EMOJI[fi]);
+  if (warned) return '⚠️';
+  if (f.towers[i]) return f.towers[i].asleep ? '💤' : TOWERS[f.towers[i].type].emoji;
+  if (f.hazards[i]) return HAZARDS[f.hazards[i].type].emoji;
+  return '⬛';
+}
+// Row 1 always faces the middle: the top field (seat 1) is drawn upside down.
+const FIELD_ROWS = fi => fi === 1 ? [4,3,2,1,0] : [0,1,2,3,4];
+function gridText(fi, labels = false) {
+  return FIELD_ROWS(fi).map(r => (labels ? `${r + 1} ` : '') + [0,1,2,3,4].map(c => cellEmoji(fi, ix(r, c), labels)).join('')).join('\n');
+}
+function statusIcons(p) {
+  return (p.anchored ? '⚓' : '') + (p.taunt ? '📣' : '') + (p.aegis ? '🐢' : '') + (p.absorb ? '🫧' : '') + (p.stuck ? '🍯' : '') + (p.holeLeft ? '🕳️' : '') + (p.skip ? '⏭️' : '') + (p.focusBonus ? `🎯+${p.focusBonus}` : '');
+}
+const stanceShort = p => p.stance ? `${STANCES[p.stance].emoji} ${STANCES[p.stance].name}${p.charge ? ' ' + '🔸'.repeat(p.charge) : ''}` : '—';
+function statusLine(fi) {
+  const p = S.players[fi]; const ic = statusIcons(p);
+  return `${GLORP_EMOJI[fi]} **${esc(p.name)}** ${TRAITS[p.trait].emoji}  ❤️ ${Math.max(0, p.hp)}/${p.maxHp} · ✨ ${p.wh}/${cap(p)} · 🃏 ${p.hand.length} · ${stanceShort(p)}${ic ? ' · ' + ic : ''}`;
+}
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const arenaLine = () => S.arena ? `${ARENAS[S.arena.id].emoji} **${ARENAS[S.arena.id].name}** · ${Math.ceil(S.arena.turns / 2)} round${Math.ceil(S.arena.turns / 2) > 1 ? 's' : ''} left · ${ARENAS[S.arena.id].text}` : '';
+const lobLine = l => `${MOVES_BY_LABEL(l.label)} **${esc(l.label)}** ${l.dmg} → ${esc(nm(l.to))}${S.players[l.to].pos != null && l.cells.includes(S.players[l.to].pos) ? ' 🎯' : ''}`;
+function MOVES_BY_LABEL(label) { const m = Object.values(MOVES).find(x => label.startsWith(x.name)); return m ? m.emoji : '⏳'; }
+// One embed: whose turn · top player · their field · bottom field · bottom player · then "fields" for lobs and the arena.
+function battleMessageHTML() {
+  const recent = S.log.filter(l => !l.startsWith('──')).slice(-2).join('\n');
+  const head = S.winner != null ? `🏆 **${esc(S.players[S.winner].name)} wins!**` : `▶ **${esc(P().name)}**'s turn`;
+  const fields = [];
+  if (S.lobbed.length) fields.push(['⚠️ In the air (lands at the end of the target\'s turn)', S.lobbed.map(lobLine).join('\n')]);
+  if (S.arena) fields.push(['🌦️ Arena', arenaLine()]);
+  return `<div class="embed" style="border-color:${S.winner != null ? '#23a55a' : S.cur === 1 ? '#a371f7' : '#f0b232'}">
+    <div class="etitle">⚔️ ${esc(S.players[0].name)} vs ${esc(S.players[1].name)} · Round ${round()}</div>
+    <div class="edesc">${md(head)}<br>${md(statusLine(1))}
+      <div class="gridtext">${gridText(1)}</div><div class="gridtext">➖➖➖➖➖</div><div class="gridtext">${gridText(0)}</div>${md(statusLine(0))}</div>
+    ${fields.map(([n, v]) => `<div class="efield"><div class="efname">${esc(n)}</div><div class="efval">${md(v)}</div></div>`).join('')}
+    <div class="efoot">${esc(recent).replace(/\n/g, '<br>')}</div></div>`;
+}
+
+// ── components (Discord-exact) ────────────────────────────────────
+const actions = {};
+function renderComponents(rows) {
+  const errors = [];
+  const v2 = rows.some(r => r.text != null || r.sep);
+  if (!v2 && rows.length > 5) errors.push(`${rows.length} rows (Discord max 5)`);
+  if (v2) { const n = rows.reduce((a, r) => a + (r.buttons ? 1 + r.buttons.length : r.select ? 2 : 1), 0); if (n > 40) errors.push(`${n} components (Components V2 max 40)`); }
+  let h = '';
+  rows.forEach((r, ri) => {
+    if (r.text != null) { h += `<div class="v2text ${r.small ? 'small' : ''}">${md(r.text).replace(/&gt; /g, '<span class="q"></span>')}</div>`; return; }
+    if (r.sep) { h += '<div class="v2sep"></div>'; return; }
+    if (r.buttons) {
+      if (r.buttons.length > 5) errors.push(`row ${ri + 1}: ${r.buttons.length} buttons (max 5)`);
+      h += '<div class="arow">' + r.buttons.map((b, bi) => {
+        if ((b.label || '').length > 80) errors.push(`button "${b.label.slice(0, 20)}…" label over 80 chars`);
+        const id = `b${ri}_${bi}`; actions[id] = b.on;
+        return `<button class="dbtn ${b.style || 'secondary'}" data-act="${id}" ${b.disabled ? 'disabled' : ''} title="${esc(b.title || '')}">${b.emoji ? `<span class="bemoji">${b.emoji}</span>` : ''}${esc(b.label || '')}</button>`;
+      }).join('') + '</div>';
+    } else if (r.select) {
+      const s = r.select;
+      if (s.options.length > 25) errors.push(`select "${s.placeholder}" has ${s.options.length} options (max 25)`);
+      const open = openSelect === s.id; const multi = (s.max || 1) > 1;
+      const draft = selectDraft[s.id] || [];
+      actions['sel_' + s.id] = () => { openSelect = open ? null : s.id; selectDraft[s.id] = []; render(); };
+      h += `<div class="arow"><div class="dselect ${open ? 'open' : ''} ${s.disabled ? 'disabled' : ''}">
+        <div class="dsel-head" data-act="${s.disabled ? '' : 'sel_' + s.id}"><span>${esc(s.placeholder)}</span><span>▾</span></div>`;
+      if (open) {
+        h += '<div class="dsel-list">' + s.options.map((o, k) => {
+          const id = `o_${s.id}_${k}`;
+          actions[id] = () => {
+            if (multi) { const d = selectDraft[s.id] || (selectDraft[s.id] = []); d.includes(o.value) ? d.splice(d.indexOf(o.value), 1) : d.length < s.max && d.push(o.value); render(); }
+            else { openSelect = null; s.on([o.value]); }
+          };
+          return `<div class="dopt ${draft.includes(o.value) ? 'on' : ''} ${o.special ? 'special' : ''}" data-act="${id}">${o.emoji ? `<span class="oemoji">${o.emoji}</span>` : ''}<div><div class="olabel">${esc(o.label)}</div>${o.desc ? `<div class="odesc">${esc(o.desc)}</div>` : ''}</div>${multi ? `<span class="ocheck">${draft.includes(o.value) ? '☑' : '☐'}</span>` : ''}</div>`;
+        }).join('') + (multi ? `<div class="dopt apply" data-act="apply_${s.id}">Apply (${draft.length})</div>` : '') + '</div>';
+        actions['apply_' + s.id] = () => { const d = selectDraft[s.id] || []; openSelect = null; if (d.length >= (s.min || 1)) s.on([...d]); else render(); };
+      }
+      h += '</div></div>';
+    }
+  });
+  if (errors.length) h = `<div class="dlimit">⚠️ Not possible in Discord: ${esc(errors.join('; '))}</div>` + h;
+  return h;
+}
+
+// ── the private panel ─────────────────────────────────────────────
+// Main view = only what you need right now. Details sit behind 📜 My moves / 📖 Rules.
+// Button colours: green = 💥 combo ready · grey = usable · faded = not now · blurple = End turn · red = Forfeit.
+function moveButton(p, id, ctx, lock) {
+  const d = MOVES[id];
+  const modes = moveModes(p, id, ctx);
+  const affordable = d.cost === 'all' ? p.wh >= 3 : d.cost === 'x' ? p.wh >= 1 : perkCost(p, d) <= p.wh;
+  const locked = streakApplies(d) && p.pt.locked[id];
+  const can = !lock && !locked && affordable && (modes.normal || modes.combo);
+  const cost = d.cost === 'all' ? 'all' : d.cost === 'x' ? 'X' : perkCost(p, d);
+  const failP = streakApplies(d) ? streakFail(p, id) : 0;
+  return {
+    emoji: modes.combo ? '💥' : d.emoji, label: `${d.name} ${cost}✨${locked ? ' 🔒' : failP ? ` 🔁${Math.round(failP * 100)}%` : ''}`,
+    style: modes.combo && can ? 'success' : 'secondary', disabled: !can,
+    title: `${d.text}${modes.combo ? ` 💥 Combo: ${d.combo.text}.` : ''}`,
+    on: () => usePerk(id),
+  };
+}
+const shapeOf = d => d.timing === 'lobbed' ? `⏳ ${({ shared_meal:'King', wild_roll:'King', jackpot:'X', polymath:'X', gold_rush:'Rook' })[Object.keys(MOVES).find(k => MOVES[k] === d)] || 'lob'}` : d.strike ? '⚡ instant' : TAGS[d.tag];
+function myMovesText(p, ctx) {
+  const lines = p.moves.map(id => {
+    const d = MOVES[id], cb = d.combo; const cost = d.cost === 'all' ? 'all' : d.cost === 'x' ? 'X' : perkCost(p, d);
+    const ready = moveModes(p, id, ctx).combo; const inSt = p.stance === cb.stance;
+    const need = cb.cost === 'all' ? 1 : cb.cost; const st = ready ? '**READY**' : inSt ? (p.charge < need ? `needs ${need}🔸` : 'not usable right now') : `in ${STANCES[cb.stance].emoji} ${STANCES[cb.stance].name}`;
+    return `${d.emoji} **${d.name}** · ${cost}✨ · ${shapeOf(d)} · → ${STANCES[d.st].emoji}\n> ${d.text}\n> 💥 ${st} (${comboCostTxt(cb)}): ${cb.text}`;
+  });
+  const h = HEROES[p.trait];
+  lines.push(`${h.emoji} **${h.name}** (hero) · ${RULES.heroCost}✨ · → ${STANCES[h.st].emoji}\n> ${h.text} Once per turn.`);
+  lines.push(`🧘 **Your stance:** ${p.stance ? `${stTxt(p.stance)} ${'🔸'.repeat(p.charge) || '(0🔸)'}: ${STANCES[p.stance].text}` : 'none'}`);
+  lines.push('**→** = the stance 🧘 Shift puts you in after playing it (you lose all 🔸). 💥 = how the move changes while you are in that stance.');
+  return lines.join('\n');
+}
+function forfeit() { if (S.winner != null) return; const p = P(); S.winner = other(S.cur); log(`🏳️ ${p.name} forfeits. ${nm(S.winner)} wins!`); panel = { mode:'main' }; stopTimer(); render(); }
+const backBtn = { emoji:'↩️', label:'Back', on: () => { panel = { mode:'main' }; render(); } };
+function panelRows() {
+  const p = P(); const ctx = ctxFor(); const lock = busy;
+  if (S.winner != null) return { content:`🏆 **${esc(S.players[S.winner].name)} wins!**`, rows:[{ buttons:[{ emoji:'🔁', label:'Play again', style:'primary', on: () => location.reload() }] }] };
+  if (panel.mode === 'target' && pick) {
+    const f = S.players[pick.field];
+    const legal = [...pick.legal].sort((a, b) => a - b);
+    const shapeTxt = pick.shape && pick.shape !== 'single' ? ` · hits a **${SHAPE_NAME[pick.shape]}** around it` : '';
+    return { content:`🎯 ${pick.prompt}${shapeTxt}\n**${esc(f.name)}'s field** · row 1 faces the middle · columns A→E\n${gridText(pick.field, true)}`, rows:[
+      { select:{ id:'cell', placeholder:`Pick a cell (${legal.length})…`, options: legal.map(i => {
+        const what = f.pos === i ? (pick.field === S.cur ? 'you' : 'their Glorp') : f.towers[i] ? TOWERS[f.towers[i].type].name : f.hazards[i] ? HAZARDS[f.hazards[i].type].name : 'empty';
+        return { emoji:cellEmoji(pick.field, i, true), label:coord(i), desc:what, value:i }; }),
+        on: v => { const r = pick.resolve; pick = null; panel = { mode:'main' }; r(v[0]); } } },
+      { buttons:[{ emoji:'↩️', label:'Back', on: () => { cancelPick(); render(); } }] },
+    ] };
+  }
+  if (panel.mode === 'choose' && chooser) {
+    const c = chooser;
+    if (c.n === 0) return { content:`${c.title}\n${c.options.map(o => '• ' + o.label).join('\n')}`, rows:[{ buttons:[{ label:'OK', style:'primary', on: () => finishChoose([]) }] }] };
+    const max = Math.min(c.n, c.options.length);
+    return { content: c.title, rows:[
+      { select:{ id:'choose', placeholder: max > 1 ? `Pick ${Math.min(c.min, max)}–${max}…` : 'Pick one…', min:Math.min(c.min, max), max,
+        options:c.options.map((o, k) => ({ label:o.label.slice(0, 100), desc:o.desc, emoji:o.emoji, special:o.special, value:k })), on: v => finishChoose(v) } },
+      ...(c.allowCancel ? [{ buttons:[{ emoji:'↩️', label:'Cancel', on: () => finishChoose(null) }] }] : []),
+    ] };
+  }
+  const hm = handMax(p);
+  if (panel.mode === 'info') return { content:`📜 **Your moves**\n${myMovesText(p, ctx)}`, rows:[{ buttons:[backBtn] }] };
+  if (panel.mode === 'forfeit') return { content:`🏳️ **Forfeit?** ${esc(E().name)} wins the fight (and the bid).`, rows:[{ buttons:[{ emoji:'🏳️', label:'Yes, forfeit', style:'danger', on: forfeit }, backBtn] }] };
+  if (panel.mode === 'discard') { const thenEnd = panel.thenEnd; return { content:`🗑️ **Discard cards**${p.hand.length > hm ? ` · you have ${p.hand.length}, the limit is ${hm}: drop at least ${p.hand.length - hm}${thenEnd ? ' to end your turn' : ''}` : ''}`, rows:[
+    { select:{ id:'discard', placeholder:'Pick cards to discard…', min: thenEnd ? Math.max(1, p.hand.length - hm) : 1, max:p.hand.length,
+      options: p.hand.map((id, k) => ({ emoji:CARDS[id].emoji, label:CARDS[id].name, desc:CARDS[id].text.slice(0, 100), special:CARDS[id].special, value:k })),
+      on: v => { v.sort((a, b) => b - a).forEach(k => S.discard.push(p.hand.splice(k, 1)[0])); log(`🗑️ ${p.name} discards ${v.length}.`); panel = { mode:'main' }; if (thenEnd && p.hand.length <= hm) endTurn(false); else render(); } } },
+    { buttons:[backBtn] }] }; }
+  // ── main view: Components V2, labelled sections, two phases (🃏 Cards → ⚔️ Moves) ──
+  const hero = HEROES[p.trait];
+  const popable = Object.values(p.towers).some(t => popReady(p, t));
+  const shiftTo = p.pt.lastTag && p.pt.lastTag !== p.stance ? p.pt.lastTag : null;
+  const head = `## Your turn · ✨ ${p.wh}/${cap(p)} · ${stanceShort(p)}`.replace('## ', '**') + '**';
+  const warn = [];
+  const incoming = S.lobbed.filter(l => l.to === S.cur); const onMe = incoming.filter(l => l.cells.includes(p.pos));
+  if (onMe.length) warn.push(`⚠️ **${onMe.reduce((a, l) => a + l.dmg, 0)} damage lands on you** at the end of this turn (${onMe.map(l => l.label).join(', ')}). Move off the ⚠️ or defend!`);
+  else if (incoming.length) warn.push(`⚠️ Lobs are aimed at your field; you're safe on ${coord(p.pos)}. Don't step into a ⚠️.`);
+  const cardOpts = ok => p.hand.map((id, k) => { const c = CARDS[id]; const can = c.cost <= p.wh && (!c.usable || c.usable(ctx));
+    return { emoji:c.emoji, label:`${c.name} · ${c.cost}✨${ok && !can ? ' · not now' : ''}`, desc:c.text.slice(0, 100), special:c.special, value:k }; });
+  const forfeitBtn = { emoji:'🏳️', label:'Forfeit', style:'danger', disabled: lock, on: () => { panel = { mode:'forfeit' }; render(); } };
+  if (p.pt.phase === 'cards') {
+    const drawn = (p.pt.drawn || []).map(id => `${CARDS[id].emoji} ${CARDS[id].name}`).join(', ') || 'nothing';
+    return { content:'', rows:[
+      { text: head }, ...warn.map(w => ({ text:w })),
+      { text:'Cards · over the hand limit', small:true },
+      { text:`You drew: ${drawn}\nHand: ${p.hand.length}/${hm}${p.hand.length > hm ? ` (you'll need to drop ${p.hand.length - hm} by the end of your turn)` : ''}. Your hand is over the limit: discard now, or later before you end your turn.` },
+      { select:{ id:'discard', placeholder:'🗑️ Discard cards (optional)…', min:1, max:Math.max(1, p.hand.length), disabled: lock || !p.hand.length, options: cardOpts(false),
+        on: v => { v.sort((a, b) => b - a).forEach(k => S.discard.push(p.hand.splice(k, 1)[0])); log(`🗑️ ${p.name} discards ${v.length}.`); render(); } } },
+      { sep:true },
+      { buttons:[forfeitBtn, { emoji:'⚔️', label:'To my moves', style:'primary', disabled: lock, on: () => { p.pt.phase = 'act'; render(); } }] },
+    ] };
+  }
+  const ready = p.moves.filter(id => moveModes(p, id, ctx).combo);
+  const info = [];
+  if (p.pt.drawn && p.pt.plays.length === 0) info.push(`🃏 You drew: ${p.pt.drawn.map(id => `${CARDS[id].emoji} ${CARDS[id].name}`).join(', ') || 'nothing'}`);
+  if (ready.length) info.push(`💥 **Combo ready:** ${ready.map(id => MOVES[id].name).join(', ')} (green)`);
+  const why = whyNoMove(p); if (why) info.push(`🚫 Can't move: ${why}`);
+  if (!canStrike(p)) info.push(`🚫 Can't strike: ${p.pt.noStrike ? 'Meditate' : stTxt(p.stance)}`);
+  const armed = { wide:'📏 Wide', discount:'🏷️ Discount', pinpoint:'📍 Pinpoint', spicy:'🌶️ Spicy', hammer:'🔨 Hammer Time', doubleDown:'🃏 Double Down' };
+  const on = Object.keys(armed).filter(k => p.pt[k]); if (on.length) info.push(`Armed for your next move: ${on.map(k => armed[k]).join(', ')}`);
+  if (p.pt.jarFill != null) info.push('🫙 Your ⚡ hits this turn go into the Jar.');
+  return { content:'', rows:[
+    { text: head }, ...warn.map(w => ({ text:w })), ...(info.length ? [{ text: info.join('\n') }] : []),
+    { text:'Perk moves', small:true },
+    { buttons: p.moves.map(id => moveButton(p, id, ctx, lock)) },
+    { text:'Booster cards', small:true },
+    { select:{ id:'play', placeholder: p.hand.length ? `🃏 Play a card… (${p.hand.length} in hand)` : '🃏 No cards in hand', disabled: lock || !p.hand.length, options: cardOpts(true),
+      on: v => { const k = v[0]; const c = CARDS[p.hand[k]]; if (c.cost > p.wh || (c.usable && !c.usable(ctxFor()))) return toast(`Can't play ${c.name} right now.`); playCard(k); } } },
+    { text:'Basic actions', small:true },
+    { buttons:[
+      { emoji:'👣', label:`Step ${RULES.stepCost}✨`, disabled: lock || p.pt.stepUsed || !canMove(p) || p.wh < RULES.stepCost, title:'Move 1 cell straight. Once per turn.', on: useStep },
+      { emoji:hero.emoji, label:`${hero.name} ${RULES.heroCost}✨`, disabled: lock || p.pt.heroUsed || p.wh < RULES.heroCost || !canStrike(p), title:hero.text, on: useHero },
+      { emoji:shiftTo ? STANCES[shiftTo].emoji : '🧘', label: shiftTo ? `Shift: ${STANCES[shiftTo].name}` : 'Shift', disabled: lock || !shiftTo, title:'Enter the stance of the last move you played. You lose all 🔸.', on: useShift },
+      { emoji:'🎆', label:'Pop', disabled: lock || !popable, title:'Cash in a matured tower (it breaks).', on: floopMenu },
+    ] },
+    { sep:true },
+    { buttons:[
+      { emoji:'🗑️', label: p.hand.length > hm ? `Discard (${p.hand.length - hm} over)` : 'Discard', style: p.hand.length > hm ? 'danger' : 'secondary', disabled: lock || !p.hand.length, on: () => { panel = { mode:'discard' }; render(); } },
+      { emoji:'📜', label:'My moves', disabled: lock, on: () => { panel = { mode:'info' }; render(); } },
+      forfeitBtn,
+      { emoji:'✅', label:'End turn', style:'primary', disabled: lock, on: () => endTurn(false) },
+    ] },
+  ] };
+}
+
+// ── page render ───────────────────────────────────────────────────
+function render() {
+  if (!S) return;
+  document.getElementById('arenaLine').textContent = `Turn ${S.turn} · booster pool ${S.deck.length}`;
+  const timer = document.getElementById('timerLbl').textContent;
+  const pr = panelRows();
+  const controlsHTML = renderComponents(pr.rows);
+  const hideForClaude = claudeTurn() || npcTurnNow();
+  document.getElementById('thread').innerHTML = `
+    <div class="msg"><div class="avatar">🤖</div><div class="mbody">
+      <div class="mhead"><span class="author">Mikibot</span><span class="badge">APP</span><span class="time">${timer || 'Today'}</span></div>
+      ${battleMessageHTML()}
+      <div class="arow"><button class="dbtn secondary" id="logBtn"><span class="bemoji">📜</span>${showFullLog ? 'Hide log' : 'Full log'}</button><button class="dbtn secondary" id="rulesBtn"><span class="bemoji">📖</span>Rules</button></div>
+      ${showFullLog ? `<div class="embed" style="border-color:#4e5058"><div class="edesc logtext">${S.log.slice(-60).map(l => esc(l)).join('<br>')}</div></div>` : ''}
+    </div></div>
+    <div class="msg eph"><div class="avatar">🤖</div><div class="mbody">
+      <div class="mhead"><span class="author">Mikibot</span><span class="badge">APP</span><span class="time">only ${esc(P().name)} sees this</span></div>
+      ${hideForClaude
+        ? `<div class="mcontent">${NPC.on ? '🧠' : '🤖'} <b>${esc(P().name)} is playing…</b>${BRIDGE.say ? `<br>💬 ${esc(BRIDGE.say)}` : ''}${BRIDGE.status ? `<br><span class="tag">${esc(BRIDGE.status)}</span>` : ''}
+          ${NPC.on ? `<div class="npclog">${S.log.slice(S.log.map(l => l.startsWith('── Turn')).lastIndexOf(true) + 1).slice(-8).map(l => esc(l)).join('<br>') || '…'}</div>` : ''}</div>`
+        : `${pr.content ? `<div class="mcontent">${md(pr.content).replace(/&lt;br&gt;/g, '<br>')}</div>` : ''}
+      ${toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : ''}
+      ${controlsHTML}`}
+      <div class="ephnote">👁️ Only ${hideForClaude ? esc(P().name) : 'you'} can see this · <u>Dismiss message</u></div>
+    </div></div>`;
+  document.getElementById('logBtn').onclick = () => { showFullLog = !showFullLog; render(); };
+  document.getElementById('rulesBtn').onclick = showRef;
+  if (!hideForClaude) document.querySelectorAll('[data-act]').forEach(el => { const a = actions[el.dataset.act]; if (a && !el.disabled) el.onclick = e => { e.stopPropagation(); a(); }; });
+  if (BRIDGE.on && S && (claudeTurn() || (S.winner != null && !BRIDGE.sentEnd))) bridgeSend(pr);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  🤖 NPC BOT: the same heuristic bot the simulator (sim/bot.js) uses.
+//  It scores every legal play, does the best one, answers its own
+//  prompts, and ends the turn when nothing scores high enough.
+// ════════════════════════════════════════════════════════════════
+const NPC = { on:false, seat:1, running:false };
+const npcTurnNow = () => NPC.on && S && S.winner == null && S.cur === NPC.seat;
+const BOT_EXP = { sibling_rivalry:1.6, taunt:1.2, lucky_streak:2, shared_meal:4, jackpot:5.5, wild_roll:3.5, polymath:3, second_helping:1.5, specialist:2.5, gold_rush:0 };
+const botLobs = () => new Set(Object.entries(MOVES).filter(([, m]) => m.timing === 'lobbed').map(([id]) => id));
+const botWarned = (fi, i) => S.lobbed.some(l => l.to === fi && l.cells.includes(i));
+const botDist = (a, b) => { const [r1, c1] = rc(a), [r2, c2] = rc(b); return Math.max(Math.abs(r1 - r2), Math.abs(c1 - c2)); };
+function botFreeN(f, i) { const [r, c] = rc(i); return KING.filter(([dr, dc]) => inb(r + dr, c + dc) && !f.towers[ix(r + dr, c + dc)] && !(f.hazards[ix(r + dr, c + dc)] && f.hazards[ix(r + dr, c + dc)].type !== 'hole')).length; }
+function answerPick(i) { const r = pick.resolve; pick = null; panel = { mode:'main' }; r(i); }
+function botPickCell() {
+  const me = S.cur, f = S.players[pick.field], legal = [...pick.legal], pr = pick.prompt;
+  let best;
+  if (pick.field !== me) {
+    if (/empty cell|hazard|Gold/.test(pr) && !/target/.test(pr)) best = legal.sort((a, b) => botDist(a, f.pos) - botDist(b, f.pos) || rnd(3) - 1)[0];
+    else if (/Demolish|which tower/.test(pr)) best = legal[0];
+    else if (/Shove/.test(pr)) { const hole = legal.find(i => f.hazards[i] && f.hazards[i].type === 'hole'); best = hole != null ? hole : legal[rnd(legal.length)]; }
+    else { // strikes: aim at the Glorp, or where it's likely to dodge to (the shape covers neighbours)
+      best = legal.includes(f.pos) ? f.pos : legal.sort((a, b) => botDist(a, f.pos) - botDist(b, f.pos))[0];
+    }
+  } else {
+    if (/move|Step|dash|castle|swap/i.test(pr)) best = legal.sort((a, b) => (botWarned(me, a) - botWarned(me, b)) || (botFreeN(f, b) - botFreeN(f, a)))[0];
+    else if (/Bulwark|wall/.test(pr)) { const [r, c] = rc(f.pos); const front = r > 0 ? ix(r - 1, c) : null; best = legal.includes(front) ? front : legal[0]; }
+    else if (/dig/.test(pr)) best = legal.sort((a, b) => botDist(b, f.pos) - botDist(a, f.pos))[0];
+    else if (/Sweep/.test(pr)) best = legal.sort((a, b) => botDist(a, f.pos) - botDist(b, f.pos))[0];
+    else best = legal.sort((a, b) => (botDist(b, f.pos) >= 2) - (botDist(a, f.pos) >= 2) || rc(b)[0] - rc(a)[0] || rnd(3) - 1)[0]; // towers: away from my Glorp, back rows
+  }
+  return best == null ? legal[0] : best;
+}
+function botChoose() {
+  const c = chooser, t = c.title;
+  if (c.n === 0) return [];
+  const max = Math.min(c.n, c.options.length); const k = [...Array(c.options.length).keys()];
+  if (/combo or normal|Shift into|Pop which/.test(t)) return [0];
+  if (/Specialist/.test(t)) return k.slice(0, max);
+  return shuffle(k).slice(0, max);
+}
+function botAnswer() { if (pick) answerPick(botPickCell()); else if (chooser) finishChoose(botChoose()); }
+function botWant(p) { // the stance its moves combo in; finishers later
+  const counts = {}; p.moves.forEach(id => { const st = MOVES[id].combo.stance; counts[st] = (counts[st] || 0) + 1; });
+  const fin = Object.keys(counts).filter(s => STANCES[s].role === 'Finisher');
+  if (round() >= 5 && fin.length) return fin[0];
+  return Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+}
+function botScoreMove(p, e, id) {
+  const m = MOVES[id], r = round(), LOBS = botLobs(); const ctx = { p, e, pi:S.cur, ei:1 - S.cur };
+  const modes = moveModes(p, id, ctx); if (!modes.normal && !modes.combo) return -1;
+  const cost = m.cost === 'all' ? p.wh : m.cost === 'x' ? 1 : perkCost(p, m);
+  if (cost > p.wh || (m.cost === 'all' && p.wh < 3)) return -1;
+  let s = 0;
+  if (m.strike || m.timing) s = (BOT_EXP[id] || 1) * 2;
+  if (id === 'gold_rush') s = p.wh >= 7 || p.wh >= e.hp ? p.wh * 2 : -1;
+  if (id === 'specialist') s = Math.min(5, p.hand.length, p.wh) * 1.6;
+  if (id === 'second_helping' && !p.pt.lastStrike) s = -1;
+  if (m.tower) s = r <= 4 ? 5 : 2;
+  if (['mentors_glow', 'overclock', 'coin_nose', 'prospector', 'quick_learner', 'treasure_sense', 'chaos_treat'].includes(id)) s = p.wh < cap(p) - 2 ? 3 : 1;
+  if (id === 'overclock' && (p.hp < 10 || p.pt.uses.overclock)) s = -1;
+  if (id === 'coin_nose' && !Object.keys(e.towers).length) s = -1;
+  if (['midas_touch', 'greedy', 'stonewall'].includes(id)) s = 2.5;
+  if (['hearty', 'light_snack'].includes(id)) s = p.hp <= p.maxHp * 0.6 ? 4 : 0.5;
+  if (id === 'shock_absorber') s = (!p.absorb && e.moves.some(x => LOBS.has(x))) ? 3.5 : -1;
+  if (id === 'aegis_shell') s = Object.keys(p.towers).length >= 2 ? 2 : 0.3;
+  if (id === 'thick_skin') s = botWarned(S.cur, p.pos) && !canMove(p) ? 6 : -1;
+  if (id === 'rebound') s = 1.5;
+  if (id === 'double_down') s = p.moves.some(x => MOVES[x].strike && x !== id) && p.wh >= cost + 2 && !p.pt.doubleDown ? 2 : -1;
+  if (id === 'spectrum') s = 0.6;
+  if (id === 'early_riser') s = (botWarned(S.cur, p.pos) && RULES.lobLanding === 'end') || p.boxedAtStart ? 7.5 : 0.2;
+  if (modes.combo) s += 2.5;
+  return s - cost * 0.15;
+}
+function botScoreCard(p, e, cid) {
+  const c = CARDS[cid]; const ctx = { p, e, pi:S.cur, ei:1 - S.cur }; const r = round();
+  if (c.cost > p.wh || (c.usable && !c.usable(ctx))) return -1;
+  const myLobs = p.moves.some(x => botLobs().has(x));
+  if (p.boxedAtStart && (c.group === 'Move' || cid === 'sweep')) return 8;
+  const S_ = { pep:2.5, sugar: p.wh <= 2 ? 2.5 : 0.5, pick: e.wh >= 2 ? 2.5 : 0.5, gofish:2, spy:0.1, windup:2, meditate: p.moves.some(x => MOVES[x].strike) ? 0.8 : 2,
+    drain: e.charge >= 2 ? 3 : -1, surge: p.charge >= 2 ? 3 : -1, discount:1, wide:1, spicy: myLobs ? 1.6 : -1, pinpoint: Object.values(e.towers).some(t => t.type === 'bulwark') ? 1.2 : 0.2,
+    encore:2, hammer: p.moves.some(x => MOVES[x].tower) ? 1 : -1, shove:1, sticky: RULES.lobLanding === 'end' && myLobs ? 2.5 : 0.4, skip:4, demolish: Object.keys(e.towers).length ? 2.5 : -1,
+    sweep:1, jar:0.4, selloff: r >= 6 ? 1 : -1, breakfast:3, bloom:1, whirlwind:0.2, snackrain: p.hp < e.hp ? 1.5 : 0.3,
+    quake: Object.keys(e.towers).length > Object.keys(p.towers).length + 1 ? 3 : -1 }[cid];
+  if (S_ != null) return S_;
+  if (c.group === 'Move') return (RULES.lobLanding === 'end' && botWarned(S.cur, p.pos)) ? 6 : -1;
+  if (cid.startsWith('shift_')) { const st = cid.slice(6); return st === botWant(p) && p.stance !== st && p.charge <= 1 ? 3 : -1; }
+  return 0.5;
+}
+const botTick = () => new Promise(r => (typeof setImmediate === 'function' ? setImmediate(r) : setTimeout(r, 0)));
+const botWait = ms => new Promise(r => setTimeout(r, ms));
+async function npcRun(fast = false) {
+  if (NPC.running) return; NPC.running = true;
+  try {
+    const me = S.cur, p = S.players[me], e = S.players[1 - me]; const tried = new Set();
+    for (let guard = 0; guard < 40 && S.winner == null && S.cur === me; guard++) {
+      const cands = [];
+      p.moves.forEach(id => cands.push(['m:' + id, botScoreMove(p, e, id), () => usePerk(id)]));
+      p.hand.forEach((cid, k) => cands.push(['c:' + cid, botScoreCard(p, e, cid), () => playCard(k)]));
+      if (!p.pt.heroUsed && p.wh >= RULES.heroCost && canStrike(p)) cands.push(['hero', 1.4, () => useHero()]);
+      if (p.pt.lastTag && p.pt.lastTag !== p.stance) cands.push(['shift', (p.pt.lastTag === botWant(p) && (p.charge <= 1 || !p.stance)) ? 3.2 : -1, () => useShift()]);
+      if (!p.pt.stepUsed && p.wh >= RULES.stepCost && canMove(p) && ((RULES.lobLanding === 'end' && botWarned(me, p.pos)) || p.boxedAtStart)) cands.push(['step', 7, () => useStep()]);
+      const pops = Object.values(p.towers).filter(t => popReady(p, t));
+      if (pops.length) cands.push(['pop', pops.some(t => (t.type === 'well' && (t.age >= 4 || p.wh <= 2)) || (t.type === 'pantry' && p.hp < p.maxHp * 0.5) || (t.type === 'jar' && t.stored >= 3)) ? 3 : -1, () => floopMenu()]);
+      const best = cands.filter(c => c[1] > 0.9 && !tried.has(c[0])).sort((a, b) => b[1] - a[1])[0];
+      if (!best) break;
+      tried.add(best[0]);
+      const before = S.log.length, whB = p.wh;
+      const pr = best[2]();
+      for (let k = 0; k < 60; k++) { await (fast ? botTick() : botWait(450)); if (pick || chooser) botAnswer(); else if (!busy) break; }
+      await pr;
+      if (S.log.length !== before && whB !== p.wh) tried.delete(best[0]);
+      if (!fast) await botWait(RULES.npcDelay);
+    }
+    if (S.winner == null && S.cur === me) { while (p.hand.length > handMax(p)) S.discard.push(p.hand.splice(rnd(p.hand.length), 1)[0]); endTurn(true); }
+  } finally { NPC.running = false; if (npcTurnNow() && !fast) setTimeout(() => npcRun(false), RULES.npcDelay); }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CLAUDE SEAT (playtest only): the page is opened from bridge/bridge.js.
+// ════════════════════════════════════════════════════════════════
+const BRIDGE = { on:false, seat:1, seq:0, lastKey:'', meta:{}, polling:false, say:'', status:'', sentEnd:false, forceNext:false };
+function claudeTurn() { return BRIDGE.on && S && S.winner == null && S.cur === BRIDGE.seat; }
+const plain = s => String(s).replace(/\*\*/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
+function bridgeControls(rows) {
+  const meta = {}; const out = [];
+  rows.forEach((r, ri) => {
+    if (r.text != null) { out.push(r.small ? `--- ${r.text} ---` : plain(r.text)); return; }
+    if (r.sep) { out.push('-----'); return; }
+    if (r.buttons) r.buttons.forEach((b, bi) => {
+      const id = `b${ri}_${bi}`; meta[id] = { disabled: !!b.disabled };
+      out.push(`[${id}]${b.disabled ? ' (disabled)' : ''} ${b.emoji || ''} ${b.label || ''}${b.title ? ` | ${b.title}` : ''}`);
+    });
+    else if (r.select) {
+      const s = r.select; meta['sel:' + s.id] = { disabled: !!s.disabled, select: s };
+      out.push(`[sel:${s.id}]${s.disabled ? ' (disabled)' : ''} ${s.placeholder} | pick ${s.min || 1}${(s.max || 1) > 1 ? ` to ${s.max}` : ''}`);
+      s.options.forEach(o => out.push(`    value ${o.value}: ${o.special ? '✦ ' : ''}${o.emoji || ''} ${o.label}${o.desc ? ` | ${o.desc}` : ''}`));
+    }
+  });
+  return { meta, text: out.join('\n') };
+}
+function bridgeSend(pr) {
+  if (busy && S.winner == null && panel.mode === 'main') return;
+  const me = BRIDGE.seat;
+  const pub = [
+    S.winner != null ? `🏆 ${S.players[S.winner].name} wins!` : `Round ${round()} · Turn ${S.turn}`,
+    plain(statusLine(1)), gridText(1, true), '  ➖➖➖➖➖', gridText(0, true), plain(statusLine(0)), plain(arenaLine()),
+    S.lobbed.length ? 'Lobs in the air: ' + S.lobbed.map(l => `${nm(l.from)}'s ${l.label} (${l.dmg}) → ${nm(l.to)} ${l.cells.map(coord).join(' ')}`).join('; ') : '',
+  ].filter(Boolean).join('\n');
+  const c = bridgeControls(pr.rows);
+  const key = pub + '\n' + pr.content + '\n' + c.text;
+  if (key === BRIDGE.lastKey && !BRIDGE.forceNext) return;
+  BRIDGE.forceNext = false; BRIDGE.lastKey = key; BRIDGE.meta = c.meta; BRIDGE.seq++;
+  if (S.winner != null) BRIDGE.sentEnd = true;
+  const text = [
+    `You are ${S.players[me].name} (${GLORP_EMOJI[me]}, the TOP field). Opponent: ${S.players[1 - me].name} (${GLORP_EMOJI[1 - me]}, bottom field). Cells are A1–E5: column A–E left→right, row 1 faces the middle (the top field is drawn upside down, so its row 1 is at its bottom).`,
+    '', '=== PUBLIC BATTLE MESSAGE ===', pub,
+    '', '=== RECENT LOG ===', S.log.slice(-16).join('\n'),
+    '', '=== YOUR PRIVATE PANEL ===', plain(pr.content), toastMsg ? `(toast: ${toastMsg})` : '',
+    '', '=== CONTROLS ===', c.text,
+  ].join('\n');
+  fetch('/state', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ seq: BRIDGE.seq, text }) })
+    .then(() => { BRIDGE.status = `waiting for move #${BRIDGE.seq}`; bridgePoll(); })
+    .catch(() => { BRIDGE.status = '⚠️ bridge not reachable: open the page from http://localhost:8765'; });
+}
+function bridgePoll() {
+  if (BRIDGE.polling || S.winner != null) return; BRIDGE.polling = true;
+  const want = BRIDGE.seq;
+  const tick = async () => {
+    if (want !== BRIDGE.seq || !claudeTurn()) { BRIDGE.polling = false; return; }
+    try {
+      const r = await fetch('/move?seq=' + want, { cache:'no-store' });
+      if (r.status === 200) { const m = await r.json(); BRIDGE.polling = false; return bridgeApply(m); }
+    } catch (e) { /* bridge down: keep trying */ }
+    setTimeout(tick, 1000);
+  };
+  tick();
+}
+function bridgeApply(m) {
+  if (m.seq !== BRIDGE.seq || !claudeTurn()) return;
+  if (m.say) BRIDGE.say = String(m.say).slice(0, 200);
+  const sentBefore = BRIDGE.seq;
+  BRIDGE.forceNext = true;
+  const meta = BRIDGE.meta[m.act];
+  if (!meta || meta.disabled) { toast(`🤖 That control isn't available (${m.act}).`); return; }
+  if (m.act.startsWith('sel:')) { const vals = (m.values || []).map(Number); if (meta.select.on) meta.select.on(vals); }
+  else { const a = actions[m.act]; if (a) a(); }
+  setTimeout(() => { if (BRIDGE.seq === sentBefore && claudeTurn()) render(); }, 700);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SETUP + REFERENCE
+// ════════════════════════════════════════════════════════════════
+// ── SETUP: move picker (search, sort/group styles, loadouts saved as JSON) ──
+const comboLine = m => `${STANCES[m.combo.stance].emoji} Combo (${comboCostTxt(m.combo)}): ${m.combo.text}.`;
+const PHASE = { hearty:'early', second_helping:'mid', gourmet:'early', quick_learner:'early', light_snack:'mid', warm_aura:'early', shared_meal:'late', mentors_glow:'early', overclock:'mid', specialist:'late', polymath:'late', sibling_rivalry:'early',
+  coin_nose:'mid', treasure_sense:'early', midas_touch:'mid', prospector:'early', early_riser:'early', gold_rush:'late', greedy:'mid',
+  guardian:'early', aegis_shell:'early', thick_skin:'mid', shock_absorber:'late', stonewall:'mid', rebound:'mid', fortress:'mid', taunt:'mid',
+  jackpot:'late', wild_roll:'mid', double_down:'mid', chaos_treat:'mid', lucky_streak:'mid', spectrum:'mid' };
+const POOLS = { universal:'🌐 Universal', gilded:'🪙 Gilded', titan:'🛡️ Titan', prismatic:'🔮 Prismatic' };
+const PHASES = { early:'🌱 Early (build the engine)', mid:'⚔️ Mid (pressure, defend)', late:'🏁 Late (win cons)' };
+const SORTS = {
+  pool:   { label:'Pool',         group: m => POOLS[m.pool],                     order: Object.values(POOLS) },
+  tag:    { label:'Stance tag →', group: m => `→ ${stTxt(m.st)} (${STANCES[m.st].role})`, order: Object.keys(STANCES).map(s => `→ ${stTxt(s)} (${STANCES[s].role})`) },
+  combo:  { label:'Combo stance', group: m => `💥 in ${stTxt(m.combo.stance)}`,  order: Object.keys(STANCES).map(s => `💥 in ${stTxt(s)}`) },
+  mech:   { label:'Mechanic',     group: m => TAGS[m.tag],                       order: Object.values(TAGS) },
+  phase:  { label:'Phase',        group: m => PHASES[PHASE[m.id]],               order: Object.values(PHASES) },
+  cost:   { label:'Cost',         group: () => '', key: m => m.cost === 'all' ? 9 : m.cost === 'x' ? 8 : m.cost === 'snack' ? 1 : m.cost },
+  name:   { label:'Name A–Z',     group: () => '', key: m => m.name },
+};
+const costLabel = m => m.cost === 'snack' ? '1+' : m.cost === 'x' ? 'X' : m.cost;
+const LS_KEY = 'glorp-loadouts-v03';
+const loadLoadouts = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch (e) { return []; } };
+const saveLoadouts = a => localStorage.setItem(LS_KEY, JSON.stringify(a, null, 2));
+const PICK = [0, 1].map(() => ({ sel:new Set(), q:'', sort:'pool', only:false }));
+
+function setupHTML(seat) {
+  return `<div class="panel" id="side${seat}"><h2>Player ${seat + 1}</h2>
+    <div class="prow">Name <input id="n${seat}" value="${seat ? 'Kara' : 'You'}" style="width:90px">
+      Trait <select id="t${seat}">${Object.keys(TRAITS).map((t, k) => `<option ${k === seat ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      Opening stance <select id="o${seat}">${OPENERS.map(s => `<option value="${s}">${stTxt(s)}</option>`).join('')}</select></div>
+    <div class="prow">📂 <select id="ld${seat}"></select>
+      <button id="lsave${seat}" title="Save these 5 moves, trait and opening stance">💾 Save</button>
+      <button id="ldel${seat}" title="Delete the selected loadout">🗑️</button>
+      <button id="lexp${seat}" title="Download all saved loadouts as JSON">⬇ JSON</button>
+      <label class="btnlike" title="Load loadouts from a JSON file">⬆ JSON<input type="file" id="limp${seat}" accept=".json,application/json" hidden></label></div>
+    <div id="picked${seat}" class="picked"></div>
+    <div class="prow"><input id="q${seat}" placeholder="🔎 Search moves, effects, stances…" style="flex:1">
+      <select id="s${seat}">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}">Group: ${v.label}</option>`).join('')}</select>
+      <label><input type="checkbox" id="only${seat}"> picked only</label>
+      <button id="r${seat}">🎲</button><button id="clr${seat}">✖</button></div>
+    <div id="list${seat}" class="mlist"></div></div>`;
+}
+function renderPicked(seat) {
+  const st = PICK[seat]; const el = document.getElementById('picked' + seat);
+  const ids = [...st.sel]; const trait = document.getElementById('t' + seat).value; const hero = HEROES[trait];
+  const reach = [...new Set([...ids.map(id => MOVES[id].st), hero.st])];
+  const combos = [...new Set(ids.map(id => MOVES[id].combo.stance))];
+  el.innerHTML = `<div class="chips">${ids.map(id => `<span class="chip" data-rm="${id}">${MOVES[id].emoji} ${MOVES[id].name} ✖</span>`).join('')}${Array.from({ length: RULES.movesetSize - ids.length }, () => '<span class="chip empty">empty</span>').join('')}
+    <b class="cnt ${ids.length === RULES.movesetSize ? 'ok' : ''}">${ids.length}/${RULES.movesetSize}</b></div>
+    <div class="tag">Reach (tags + ${hero.emoji} ${hero.name}): ${reach.map(stTxt).join(' · ')}</div>
+    <div class="tag">Combos want: ${combos.map(stTxt).join(' · ') || '—'}${combos.filter(c => !reach.includes(c)).length ? ` <span style="color:var(--gold)">(not reachable by your moves: ${combos.filter(c => !reach.includes(c)).map(s => STANCES[s].emoji).join(' ')}; needs a ✦ card${combos.some(c => OPENERS.includes(c)) ? ' or your opening stance' : ''})</span>` : ''}</div>`;
+  el.querySelectorAll('[data-rm]').forEach(c => c.onclick = () => { st.sel.delete(c.dataset.rm); renderSide(seat); });
+}
+function renderList(seat) {
+  const st = PICK[seat]; const S_ = SORTS[st.sort]; const q = st.q.trim().toLowerCase();
+  let ms = Object.entries(MOVES).map(([id, m]) => ({ ...m, id }));
+  if (q) ms = ms.filter(m => [m.name, m.text, m.combo.text, STANCES[m.st].name, STANCES[m.combo.stance].name, m.pool, TAGS[m.tag], PHASE[m.id], m.timing === 'lobbed' ? 'lob lobbed ⏳' : m.strike ? 'instant ⚡ strike' : ''].join(' ').toLowerCase().includes(q));
+  if (st.only) ms = ms.filter(m => st.sel.has(m.id));
+  if (S_.key) ms.sort((a, b) => S_.key(a) < S_.key(b) ? -1 : S_.key(a) > S_.key(b) ? 1 : a.name.localeCompare(b.name));
+  const groups = new Map();
+  ms.forEach(m => { const g = S_.group(m); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(m); });
+  const keys = S_.order ? S_.order.filter(k => groups.has(k)) : [...groups.keys()];
+  const full = st.sel.size >= RULES.movesetSize;
+  const card = m => `<div class="mcard ${st.sel.has(m.id) ? 'on' : ''} ${full && !st.sel.has(m.id) ? 'dim' : ''}" data-id="${m.id}">
+      <div class="mtop"><span class="memo">${m.emoji}</span><b>${m.name}</b><span class="mcost">${costLabel(m)}✨</span></div>
+      <div class="mmeta">${POOLS[m.pool].split(' ')[0]} · ${TAGS[m.tag]} · → ${stTxt(m.st)} · ${PHASES[PHASE[m.id]].split(' (')[0]}</div>
+      <div class="mtext">${m.text}</div><div class="mcombo">${comboLine(m)}</div></div>`;
+  document.getElementById('list' + seat).innerHTML = (ms.length ? '' : '<div class="tag">No moves match.</div>') + keys.map(k => `${k ? `<div class="ghead">${k} <span class="tag">${groups.get(k).length}</span></div>` : ''}<div class="mgrid">${groups.get(k).map(card).join('')}</div>`).join('');
+  document.querySelectorAll(`#list${seat} .mcard`).forEach(c => c.onclick = () => {
+    const id = c.dataset.id; if (st.sel.has(id)) st.sel.delete(id); else if (st.sel.size < RULES.movesetSize) st.sel.add(id); renderSide(seat); });
+}
+function renderSide(seat) { renderPicked(seat); renderList(seat); }
+function refreshLoadoutMenus() {
+  const ls = loadLoadouts();
+  [0, 1].forEach(s => { const el = document.getElementById('ld' + s); if (!el) return;
+    el.innerHTML = `<option value="">Load a loadout… (${ls.length} saved)</option>` + ls.map((l, k) => `<option value="${k}">${esc(l.name)} · ${l.trait} · ${(l.moves || []).map(id => MOVES[id]?.emoji || '?').join('')}</option>`).join(''); });
+}
+function applyLoadout(seat, l) {
+  const ok = (l.moves || []).filter(id => MOVES[id]).slice(0, RULES.movesetSize);
+  PICK[seat].sel = new Set(ok);
+  if (TRAITS[l.trait]) document.getElementById('t' + seat).value = l.trait;
+  if (OPENERS.includes(l.opener)) document.getElementById('o' + seat).value = l.opener;
+  renderSide(seat);
+  if (ok.length !== (l.moves || []).length) alert(`Loadout "${l.name}": some moves don't exist in this version and were skipped.`);
+}
+function wireSide(seat) {
+  const st = PICK[seat]; const $ = id => document.getElementById(id + seat);
+  $('q').oninput = e => { st.q = e.target.value; renderList(seat); };
+  $('s').onchange = e => { st.sort = e.target.value; renderList(seat); };
+  $('only').onchange = e => { st.only = e.target.checked; renderList(seat); };
+  $('t').onchange = () => renderPicked(seat);
+  $('r').onclick = () => { st.sel = new Set(shuffle(Object.keys(MOVES)).slice(0, RULES.movesetSize)); renderSide(seat); };
+  $('clr').onclick = () => { st.sel = new Set(); renderSide(seat); };
+  $('ld').onchange = e => { const v = e.target.value; if (v === '') return; applyLoadout(seat, loadLoadouts()[+v]); };
+  $('lsave').onclick = () => {
+    if (st.sel.size !== RULES.movesetSize) return alert(`Pick ${RULES.movesetSize} moves first.`);
+    const name = prompt('Loadout name?', `${$('t').value} ${stTxt($('o').value)}`); if (!name) return;
+    const ls = loadLoadouts().filter(l => l.name !== name);
+    ls.push({ name, trait:$('t').value, opener:$('o').value, moves:[...st.sel], version:'0.3', saved:new Date().toISOString() });
+    saveLoadouts(ls); refreshLoadoutMenus();
+  };
+  $('ldel').onclick = () => { const v = $('ld').value; if (v === '') return; const ls = loadLoadouts(); if (!confirm(`Delete "${ls[+v].name}"?`)) return; ls.splice(+v, 1); saveLoadouts(ls); refreshLoadoutMenus(); };
+  $('lexp').onclick = () => {
+    const blob = new Blob([JSON.stringify({ format:'glorp-loadouts', version:'0.3', loadouts:loadLoadouts() }, null, 2)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'glorp-loadouts.json'; a.click(); URL.revokeObjectURL(a.href);
+  };
+  $('limp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text()); const incoming = Array.isArray(data) ? data : data.loadouts ? data.loadouts : [data];
+      const good = incoming.filter(l => l && l.name && Array.isArray(l.moves));
+      const ls = loadLoadouts().filter(l => !good.some(g => g.name === l.name)).concat(good);
+      saveLoadouts(ls); refreshLoadoutMenus(); alert(`Imported ${good.length} loadout(s).`);
+      if (good.length === 1) applyLoadout(seat, good[0]);
+    } catch (err) { alert('That file isn\'t valid loadout JSON.'); }
+    e.target.value = '';
+  };
+  $('only').checked = st.only; renderSide(seat);
+}
+function showSetup() {
+  const el = document.getElementById('setup');
+  el.innerHTML = `<div class="panel" style="grid-column:1/3">Tuning: HP <input id="rHp" type="number" value="${RULES.hp}" style="width:56px"> · Whimsy per turn <input id="rInc" type="number" value="${RULES.income}" style="width:56px"> · Whimsy cap <input id="rCap" type="number" value="${RULES.cap}" style="width:56px"> · Cap grows from <input id="rCapStart" type="number" value="${RULES.capStart}" style="width:56px"> (+1/round) · Cards drawn per turn <input id="rDraw" type="number" value="${RULES.draw}" style="width:56px"> · <label><input id="rStreak" type="checkbox" ${RULES.streak ? 'checked' : ''}> 🔁 Streak rule</label></div>`
+    + setupHTML(0) + setupHTML(1) + `<div style="grid-column:1/3;text-align:center"><button class="primary" id="go" style="font-size:16px;padding:10px 24px">⚔️ Start (coin flip for who goes first)</button></div>`;
+  refreshLoadoutMenus();
+  [0, 1].forEach(s => { PICK[s].sel = new Set(shuffle(Object.keys(MOVES)).slice(0, RULES.movesetSize)); wireSide(s); });
+  document.getElementById('go').onclick = () => {
+    RULES.hp = +document.getElementById('rHp').value || 20; RULES.income = +document.getElementById('rInc').value || 2;
+    RULES.cap = +document.getElementById('rCap').value || 10; RULES.draw = +document.getElementById('rDraw').value || 3;
+    RULES.capStart = Math.max(0, +document.getElementById('rCapStart').value || 0);
+    RULES.streak = document.getElementById('rStreak').checked;
+    const pl = [0, 1].map(s => newPlayer(document.getElementById('n' + s).value || `P${s + 1}`, document.getElementById('t' + s).value, [...PICK[s].sel], s, document.getElementById('o' + s).value));
+    if (pl.some(p => p.moves.length !== RULES.movesetSize)) { alert(`Each player needs exactly ${RULES.movesetSize} moves.`); return; }
+    BRIDGE.on = document.getElementById('optClaude').checked && location.protocol.startsWith('http');
+    if (document.getElementById('optClaude').checked && !BRIDGE.on) { alert('🤖 Claude needs the page opened from the local bridge: run  node bridge/bridge.js  in the Playtest folder, then open http://localhost:8765'); return; }
+    if (BRIDGE.on && pl[1].name === 'Kara') pl[1].name = 'Claude';
+    NPC.on = !BRIDGE.on && document.getElementById('optNpc').checked;
+    if (NPC.on && pl[1].name === 'Kara') pl[1].name = 'Botty';
+    S = { players:pl, cur:rnd(2), turn:1, deck:buildDeck(), discard:[], lobbed:[], arena:null, log:[], winner:null };
+    log(`🪙 Coin flip: ${nm(S.cur)} starts. ${pl.map(p => `${p.name} opens in ${stTxt(p.stance)}`).join(', ')}.`);
+    el.classList.add('hidden'); document.getElementById('app').classList.remove('hidden');
+    startTurn();
+  };
+}
+
+function showRef() {
+  const mv = Object.values(MOVES).map(m => `<tr><td>${m.emoji} <b>${m.name}</b></td><td>${m.pool}</td><td>${m.cost === 'snack' ? '1+' : m.cost === 'x' ? 'X' : m.cost}</td><td>→ ${stTxt(m.st)}</td><td>${m.text} <b>${comboLine(m)}</b></td></tr>`).join('');
+  const cd = Object.values(CARDS).map(c => `<tr><td>${c.emoji} <b>${c.name}</b></td><td>${c.group}</td><td>${c.rarity} ×${c.copies || RULES.copies[c.rarity]}</td><td>${c.cost}</td><td>${c.text}</td></tr>`).join('');
+  showModal(`<div class="ref" style="max-height:80vh;overflow:auto;max-width:940px">
+    <h2>Turn</h2><p>Start: hazards tick, your stance gains 🔸1 (max 5), +2 Whimsy (cap starts at 5, +1 per round, max 10), towers trigger (and age), draw 3. Then play as much as your Whimsy allows: 5 perk moves, boosters, 👣 Step (once), your hero power (once), 🧘 Shift, 🎆 Pop (cash in a matured tower; it breaks). End turn: ⏳ lobs aimed at you land, so move out of the ⚠️ first.</p>
+    <p><b>Field:</b> 5×5 each, cells A1–E5, row 1 faces the middle, Glorps start on C3. <b>Strikes:</b> ⚡ Instant lands now; ⏳ Lobbed is marked ⚠️ and lands at the end of the target's next turn: walk out of it, or defend. Every lob has its own shape (Plus, X, King, Rook…). Strikes smash towers in their cells. A 🛡️ Bulwark in front of your Glorp (same column, closer to row 1) tanks ⚡ strikes.</p>
+    <p><b>Stances:</b> one at a time, they stay until used or replaced. Each of your turns in a stance adds 🔸 (max 5). Every perk move and hero power has a <b>tag</b> (→): after playing it you may press 🧘 <b>Shift</b> to enter that stance. ✦ <b>Shift cards</b> do it too. <b>Shifting loses all 🔸.</b> Brace, Mirror, Dodge and Soak end when they trigger.
+    <b>Combos:</b> a move works differently while you're in its combo stance; it costs 1–2🔸, or in a finisher (Siege, Focus, Overcharge) it cashes in all 🔸 (you stay in the stance).</p>
+    <p><b>Other:</b> trait affinity (own pool −1✨, min 1), chain bonus (same mechanic twice in a row: +1 Whimsy, once per turn)${RULES.streak ? ', 🔁 Streak (repeating a ⚡ strike perk in one turn: 25/50/75% fizzle)' : ''}. <b>Win:</b> 0 HP, or Bricked (boxed in at the start and end of your turn).</p>
+    <h2>Stances (13)</h2><table>${Object.values(STANCES).map(s => `<tr><td>${s.emoji} <b>${s.name}</b></td><td>${s.role}</td><td colspan="3">${s.text}</td></tr>`).join('')}</table>
+    <h2 style="margin-top:12px">Perk moves (33)</h2><table><tr><th>Move</th><th>Pool</th><th>✨</th><th>Tag</th><th>Effect · Combo</th></tr>${mv}</table>
+    <h2 style="margin-top:12px">Booster cards</h2><table><tr><th>Card</th><th>Group</th><th>Copies</th><th>✨</th><th>Effect</th></tr>${cd}</table>
+    <h2 style="margin-top:12px">Towers · Hazards · Arenas</h2><table>
+    ${Object.values(TOWERS).map(t => `<tr><td>${t.emoji} ${t.name}</td><td colspan="4">${t.passive}. 🎆 Pop${RULES.mature[Object.keys(TOWERS).find(k => TOWERS[k] === t)] ? ` (after ${RULES.mature[Object.keys(TOWERS).find(k => TOWERS[k] === t)]} turns)` : ''}: ${t.pop}.</td></tr>`).join('')}
+    ${Object.values(HAZARDS).map(t => `<tr><td>${t.emoji} ${t.name}</td><td colspan="4">${t.text} (${RULES.hazardTurns} turns)</td></tr>`).join('')}
+    ${Object.values(ARENAS).map(t => `<tr><td>${t.emoji} ${t.name}</td><td colspan="4">${t.text}. Bends ${TAGS[t.bends]}.</td></tr>`).join('')}
+    </table></div><div style="margin-top:10px"><button id="refClose" class="primary">Close</button></div>`);
+  document.getElementById('refClose').onclick = hideModal;
+}
+document.getElementById('btnRef').onclick = showRef;
+document.getElementById('btnNew').onclick = () => { if (confirm('Start a new game?')) location.reload(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cancelPick(); render(); } });
+showSetup();
+if (location.hash === '#demo') document.getElementById('go').click();
+</script>
+</body>
+</html>

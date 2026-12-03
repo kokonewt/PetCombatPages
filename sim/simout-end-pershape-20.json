@@ -1,0 +1,171 @@
+{
+ "rules": "hp=20 lobLanding=end lobShape= lobOncePerTurn=true",
+ "games": 100,
+ "timeouts": 18,
+ "medianRounds": 13,
+ "firstPlayerWin": "50%",
+ "bricked": "10%",
+ "brickBy": {
+  "ownTowers": 11,
+  "hazards": 47,
+  "edge": 6
+ },
+ "medianBurst": 6,
+ "p90Burst": 9,
+ "lobShare": "25%",
+ "popsPerGame": 2.58,
+ "traits": {
+  "Golden": "44%",
+  "Prismatic": "54%",
+  "Titan": "50%"
+ },
+ "moves": [
+  [
+   "hearty",
+   82
+  ],
+  [
+   "mentors_glow",
+   71
+  ],
+  [
+   "specialist",
+   71
+  ],
+  [
+   "taunt",
+   64
+  ],
+  [
+   "prospector",
+   61
+  ],
+  [
+   "sibling_rivalry",
+   61
+  ],
+  [
+   "midas_touch",
+   59
+  ],
+  [
+   "gold_rush",
+   59
+  ],
+  [
+   "fortress",
+   57
+  ],
+  [
+   "early_riser",
+   56
+  ],
+  [
+   "second_helping",
+   55
+  ],
+  [
+   "aegis_shell",
+   55
+  ],
+  [
+   "gourmet",
+   55
+  ],
+  [
+   "light_snack",
+   53
+  ],
+  [
+   "overclock",
+   52
+  ],
+  [
+   "rebound",
+   52
+  ],
+  [
+   "shared_meal",
+   50
+  ],
+  [
+   "wild_roll",
+   48
+  ],
+  [
+   "lucky_streak",
+   48
+  ],
+  [
+   "treasure_sense",
+   46
+  ],
+  [
+   "thick_skin",
+   45
+  ],
+  [
+   "stonewall",
+   43
+  ],
+  [
+   "coin_nose",
+   43
+  ],
+  [
+   "double_down",
+   42
+  ],
+  [
+   "quick_learner",
+   41
+  ],
+  [
+   "warm_aura",
+   41
+  ],
+  [
+   "greedy",
+   41
+  ],
+  [
+   "spectrum",
+   38
+  ],
+  [
+   "chaos_treat",
+   37
+  ],
+  [
+   "polymath",
+   35
+  ],
+  [
+   "jackpot",
+   32
+  ],
+  [
+   "shock_absorber",
+   32
+  ],
+  [
+   "guardian",
+   29
+  ]
+ ],
+ "stanceTurns": {
+  "dodge": 379,
+  "soak": 395,
+  "mirror": 232,
+  "flow": 663,
+  "study": 138,
+  "siege": 174,
+  "focus": 153,
+  "hoard": 75,
+  "overcharge": 164,
+  "trapper": 234,
+  "brace": 184,
+  "root": 41,
+  "foreman": 39
+ }
+}

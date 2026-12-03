@@ -1,171 +1,171 @@
 {
  "rules": "hp=20 lobLanding=end lobShape= lobOncePerTurn=true",
- "games": 100,
- "timeouts": 18,
- "medianRounds": 13,
- "firstPlayerWin": "50%",
- "bricked": "10%",
+ "games": 400,
+ "timeouts": 5,
+ "medianRounds": 7,
+ "firstPlayerWin": "55%",
+ "bricked": "1%",
  "brickBy": {
-  "ownTowers": 11,
-  "hazards": 47,
-  "edge": 6
+  "ownTowers": 24,
+  "hazards": 0,
+  "edge": 0
  },
- "medianBurst": 6,
- "p90Burst": 9,
- "lobShare": "25%",
- "popsPerGame": 2.58,
+ "medianBurst": 7,
+ "p90Burst": 11,
+ "lobShare": "52%",
+ "popsPerGame": 0.31,
  "traits": {
-  "Golden": "44%",
-  "Prismatic": "54%",
-  "Titan": "50%"
+  "Titan": "48%",
+  "Prismatic": "57%",
+  "Golden": "45%"
  },
  "moves": [
   [
-   "hearty",
-   82
+   "early_riser",
+   68
   ],
   [
    "mentors_glow",
-   71
+   66
   ],
   [
-   "specialist",
-   71
-  ],
-  [
-   "taunt",
-   64
+   "wild_roll",
+   63
   ],
   [
    "prospector",
    61
   ],
   [
-   "sibling_rivalry",
-   61
-  ],
-  [
-   "midas_touch",
-   59
-  ],
-  [
-   "gold_rush",
-   59
-  ],
-  [
-   "fortress",
-   57
-  ],
-  [
-   "early_riser",
-   56
-  ],
-  [
-   "second_helping",
-   55
-  ],
-  [
-   "aegis_shell",
-   55
-  ],
-  [
-   "gourmet",
-   55
-  ],
-  [
    "light_snack",
-   53
-  ],
-  [
-   "overclock",
-   52
-  ],
-  [
-   "rebound",
-   52
-  ],
-  [
-   "shared_meal",
-   50
-  ],
-  [
-   "wild_roll",
-   48
-  ],
-  [
-   "lucky_streak",
-   48
-  ],
-  [
-   "treasure_sense",
-   46
-  ],
-  [
-   "thick_skin",
-   45
-  ],
-  [
-   "stonewall",
-   43
-  ],
-  [
-   "coin_nose",
-   43
-  ],
-  [
-   "double_down",
-   42
-  ],
-  [
-   "quick_learner",
-   41
+   59
   ],
   [
    "warm_aura",
-   41
+   57
   ],
   [
-   "greedy",
-   41
+   "hearty",
+   56
+  ],
+  [
+   "lucky_streak",
+   56
+  ],
+  [
+   "taunt",
+   55
+  ],
+  [
+   "thick_skin",
+   54
   ],
   [
    "spectrum",
-   38
+   54
+  ],
+  [
+   "gold_rush",
+   53
   ],
   [
    "chaos_treat",
+   53
+  ],
+  [
+   "aegis_shell",
+   52
+  ],
+  [
+   "shock_absorber",
+   51
+  ],
+  [
+   "coin_nose",
+   51
+  ],
+  [
+   "shared_meal",
+   49
+  ],
+  [
+   "guardian",
+   49
+  ],
+  [
+   "midas_touch",
+   49
+  ],
+  [
+   "gourmet",
+   49
+  ],
+  [
+   "quick_learner",
+   48
+  ],
+  [
+   "sibling_rivalry",
+   48
+  ],
+  [
+   "rebound",
+   47
+  ],
+  [
+   "jackpot",
+   46
+  ],
+  [
+   "specialist",
+   46
+  ],
+  [
+   "second_helping",
+   45
+  ],
+  [
+   "double_down",
+   43
+  ],
+  [
+   "fortress",
+   42
+  ],
+  [
+   "overclock",
+   39
+  ],
+  [
+   "stonewall",
+   38
+  ],
+  [
+   "greedy",
    37
   ],
   [
    "polymath",
-   35
+   36
   ],
   [
-   "jackpot",
-   32
-  ],
-  [
-   "shock_absorber",
-   32
-  ],
-  [
-   "guardian",
-   29
+   "treasure_sense",
+   36
   ]
  ],
  "stanceTurns": {
-  "dodge": 379,
-  "soak": 395,
-  "mirror": 232,
-  "flow": 663,
-  "study": 138,
-  "siege": 174,
-  "focus": 153,
-  "hoard": 75,
-  "overcharge": 164,
-  "trapper": 234,
-  "brace": 184,
-  "root": 41,
-  "foreman": 39
+  "mirror": 450,
+  "flow": 1408,
+  "siege": 330,
+  "brace": 400,
+  "dodge": 596,
+  "focus": 719,
+  "trapper": 167,
+  "soak": 1032,
+  "study": 74,
+  "overcharge": 167,
+  "foreman": 96,
+  "hoard": 61,
+  "root": 17
  }
 }

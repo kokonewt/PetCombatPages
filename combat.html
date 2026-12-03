@@ -45,7 +45,8 @@
   .dbtn:hover:not(:disabled) { filter:brightness(1.12); }
   .dbtn.primary { background:var(--blurple); } .dbtn.secondary { background:var(--grey); } .dbtn.success { background:var(--green); } .dbtn.danger { background:var(--red); }
   .dbtn:disabled { opacity:.5; cursor:not-allowed; }
-  .bemoji { font-size:16px; }
+  .bemoji { font-size:16px; } .sub { color:var(--dim); font-size:12px; }
+  .arow.grid { gap:4px; margin-top:4px; } .arow.grid .dbtn { width:46px; height:40px; flex:0 0 46px; padding:0; justify-content:center; } .arow.grid .bemoji { font-size:20px; } .arow.grid .dbtn:disabled { opacity:.55; }
   .dselect { position:relative; width:100%; max-width:560px; }
   .dsel-head { background:var(--bg3); border:1px solid var(--bg3); border-radius:4px; padding:8px 10px; display:flex; justify-content:space-between; cursor:pointer; color:var(--dim); }
   .dselect.open .dsel-head { border-color:#00a8fc; } .dselect.disabled .dsel-head { opacity:.5; cursor:not-allowed; }
@@ -95,6 +96,7 @@
     .logtext { max-height:40vh; }
     .arow { flex-wrap:wrap; gap:6px; max-width:100%; }
     .dbtn { height:40px; max-width:100%; padding:2px 12px; font-size:14px; flex:1 1 auto; justify-content:center; }
+    .arow.grid { flex-wrap:nowrap; } .arow.grid .dbtn { flex:1 1 0; width:auto; max-width:64px; height:44px; padding:0; }
     .dselect { max-width:100%; } .dsel-head { padding:10px; } .dopt { padding:10px; }
     .dsel-list { max-height:50vh; }
     .modal { align-items:stretch; }
@@ -115,6 +117,7 @@
   <label><input type="checkbox" id="optTimer"> 60 s turn timer</label>
   <label title="Needs the page opened from the local bridge (node bridge/bridge.js → http://localhost:8765)"><input type="checkbox" id="optClaude"> 🤖 Player 2 is Claude</label>
   <label title="Player 2 is played by the heuristic bot (the same one the simulator uses)"><input type="checkbox" id="optNpc"> 🧠 Player 2 is a bot NPC</label>
+  <label title="Both seats are played by the bot; you just watch"><input type="checkbox" id="optBvB"> 👀 Bot vs Bot (watch)</label>
   <span id="timerLbl" class="status"></span>
   <button id="btnRef">📖 Rules &amp; reference</button>
   <button id="btnNew">↺ New game</button>
@@ -150,27 +153,28 @@ const TOWERS = {
   well:    { emoji:'⛲', name:'Whimsy Well', passive:'+1 Whimsy at the start of your turn', pop:'+2 Whimsy per turn it stood (max 8, can go over your cap this turn)' },
   pantry:  { emoji:'🍪', name:'Pantry',      passive:'Heals +1, +2, +3, +4, +5 over your next 5 turns, then crumbles', pop:'Heal everything left in its ramp at once' },
   bulwark: { emoji:'🛡️', name:'Bulwark',     passive:'Tanks ⚡ strikes that travel through it to your Glorp (lobs ignore it)', pop:'The next ⚡ hit on your Glorp is halved, and 1 damage to them' },
-  jar:     { emoji:'🫙', name:'Savings Jar', passive:'Stores your ⚡ strike damage from the turn it was built', pop:'Topple it: Rook-line damage = what it holds (1✨ per 3 stored)' },
+  jar:     { emoji:'🫙', name:'Savings Jar', passive:'Sits on THEIR field and blocks it like any tower. From your next turn, your strikes that hit it fill it with their damage', pop:'Topple it (free): Rook damage from the Jar’s cell = what it holds' },
 };
 const HAZARDS = {
   brick: { emoji:'🟫', name:'Brick', blocks:true,  text:'Blocks movement and building' },
   gold:  { emoji:'🟨', name:'Gold',  blocks:true,  text:'Blocks movement and building; its owner gets +2 Whimsy when it expires' },
+  mine:  { emoji:'💣', name:'Mine',  blocks:false, text:'Goes off when a Glorp steps on it, a ⚡ strike hits it, or a ⏳ lob centres on it: 1 damage in a King area. Any Mine in that area goes off too, +1 damage per link. Never expires (Quake clears it)' },
   hole:  { emoji:'🕳️', name:'Hole',  blocks:false, text:'A Glorp that steps in is stuck (can’t move) until the end of its next turn, then the Hole fills' },
 };
 const STANCES = {
-  brace:      { emoji:'🦺', name:'Brace',      role:'Opener',   text:'The next ⚡ hit on you is halved (then the stance ends)' },
-  mirror:     { emoji:'🪞', name:'Mirror',     role:'Opener',   text:'The next ⚡ hit on you goes back to the attacker (then the stance ends)' },
-  dodge:      { emoji:'🙈', name:'Dodge',      role:'Opener',   text:'The next ⏳ lob on you misses (then the stance ends)' },
-  soak:       { emoji:'🧽', name:'Soak',       role:'Opener',   text:'The next damage comes out of your Whimsy first (then the stance ends)' },
-  flow:       { emoji:'🌊', name:'Flow',       role:'Opener',   text:'When you shift out of Flow into another stance: +2 Whimsy and draw 1' },
-  foreman:    { emoji:'🏗️', name:'Foreman',    role:'Engine',   text:'Towers cost 1 less; tower passives +1 per 🔸 (max +2). You can’t strike' },
-  hoard:      { emoji:'🐿️', name:'Hoard',      role:'Engine',   text:'Start of your turn: +1 Whimsy per 🔸. Any hit on you empties your 🔸' },
-  root:       { emoji:'🌱', name:'Root',       role:'Engine',   text:'You can’t move. Start of your turn: heal 1 per 🔸' },
-  study:      { emoji:'📚', name:'Study',      role:'Engine',   text:'Draw +1 card per turn; hand limit 5 + 🔸' },
+  brace:      { emoji:'🦺', name:'Braced',      role:'Opener',   text:'The next ⚡ hit on you is halved (then the stance ends)' },
+  mirror:     { emoji:'🪞', name:'Mirrored',     role:'Opener',   text:'The next ⚡ hit on you goes back to the attacker (then the stance ends)' },
+  dodge:      { emoji:'🙈', name:'Dodger',      role:'Opener',   text:'The next ⏳ lob on you misses (then the stance ends)' },
+  soak:       { emoji:'🧽', name:'Soaker',       role:'Opener',   text:'The next damage comes out of your Whimsy first (then the stance ends)' },
+  flow:       { emoji:'🌊', name:'Drifter',       role:'Opener',   text:'When you shift out of Drifter into another stance: +2 Whimsy and draw 1' },
+  foreman:    { emoji:'🏗️', name:'Builder',    role:'Engine',   text:'Towers cost 1 less; tower passives +1 per 🔸 (max +2). You can’t strike' },
+  hoard:      { emoji:'🐿️', name:'Hoarder',      role:'Engine',   text:'Start of your turn: +1 Whimsy per 🔸. Any hit on you empties your 🔸' },
+  root:       { emoji:'🌱', name:'Rooted',       role:'Engine',   text:'You can’t move. Start of your turn: heal 1 per 🔸' },
+  study:      { emoji:'📚', name:'Scholar',      role:'Engine',   text:'Draw +1 card per turn; hand limit 5 + 🔸' },
   trapper:    { emoji:'🕸️', name:'Trapper',    role:'Pressure', text:'Hazards you place last +1 turn per 🔸' },
-  siege:      { emoji:'🏹', name:'Siege',      role:'Finisher', text:'You can’t move. Your ⏳ lobs deal +1 per 🔸. ⚡ hits on you deal +1' },
-  focus:      { emoji:'🎯', name:'Focus',      role:'Finisher', text:'You can’t strike (except Focus combos). Your next strike after leaving deals +2 per 🔸. −1 max Whimsy per turn in it, for the whole fight' },
-  overcharge: { emoji:'🌩️', name:'Overcharge', role:'Finisher', text:'You can go 🔸 over your Whimsy cap; anything over the cap is deleted at the end of your turn' },
+  siege:      { emoji:'🏹', name:'Besieger',      role:'Finisher', text:'You can’t move. Your ⏳ lobs grow one shape size per 2🔸 (Single → Plus → King → Queen). ⚡ hits on you deal +1' },
+  focus:      { emoji:'🎯', name:'Focused',      role:'Finisher', text:'You can’t strike (except Focused combos). Your next strike after leaving deals +2 per 🔸. −1 max Whimsy per turn in it, for the whole fight' },
+  overcharge: { emoji:'🌩️', name:'Overcharged', role:'Finisher', text:'You can go 🔸 over your Whimsy cap; anything over the cap is deleted at the end of your turn' },
 };
 const OPENERS = ['brace', 'mirror', 'dodge', 'soak', 'flow'];
 const ONE_SHOT = new Set(['brace', 'mirror', 'dodge', 'soak']);
@@ -203,10 +207,15 @@ function shapeCells(shape, i) {
   if (shape === 'rook' || shape === 'queen') for (let k = 0; k < N; k++) { out.add(ix(r,k)); out.add(ix(k,c)); }
   if (shape === 'plus') ORTH.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc)));
   if (shape === 'x') DIAG.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc)));
+  if (shape === 'puzzle') { for (let k = 0; k < N; k++) out.add(ix(r, k)); DIAG.forEach(([dr,dc]) => inb(r+dr,c+dc) && out.add(ix(r+dr,c+dc))); }
+  if (shape === 'line2' && inb(r+1, c)) out.add(ix(r+1, c));
   if (shape === 'bishop' || shape === 'queen') DIAG.forEach(([dr,dc]) => { for (let k = 1; k < N; k++) if (inb(r+dr*k,c+dc*k)) out.add(ix(r+dr*k,c+dc*k)); });
   return [...out];
 }
-const SHAPE_NAME = { single:'Single', king:'King', rook:'Rook', bishop:'Bishop', queen:'Queen', plus:'Plus', x:'X' };
+const SHAPE_NAME = { single:'Single', king:'King', rook:'Rook', bishop:'Bishop', queen:'Queen', plus:'Plus', x:'X', puzzle:'Puzzle piece', line2:'Line of 2' };
+// 🏹 Siege grows lobs: one step up this ladder per 2🔸 (rounded up).
+const SIEGE_UP = { single:'plus', line2:'plus', plus:'king', x:'king', king:'queen', rook:'queen', bishop:'queen', puzzle:'queen', queen:'queen' };
+function siegeShape(shape, charge) { for (let k = 0; k < Math.ceil(charge / 2); k++) shape = SIEGE_UP[shape] || shape; return shape; }
 const DIRS8 = [
   ['⬆️', 'toward the middle (row 1)', [-1, 0]], ['⬇️', 'toward the back (row 5)', [1, 0]],
   ['⬅️', 'toward column A', [0, -1]], ['➡️', 'toward column E', [0, 1]],
@@ -249,6 +258,17 @@ function buildDeck() {
   Object.entries(CARDS).forEach(([id, c]) => { for (let k = 0; k < (c.copies || RULES.copies[c.rarity]); k++) d.push(id); });
   return shuffle(d);
 }
+// 🎲 Smart random moveset: random, but always a deck that can win. At least one ⚡ instant strike and one ⏳ lob,
+// at most 2 tower moves and at most 2 Whimsy moves. Used by the 🎲 button, the default picks, the NPC and the simulator.
+function smartMoveset(n = RULES.movesetSize) {
+  const ids = Object.keys(MOVES);
+  for (let k = 0; k < 500; k++) {
+    const m = shuffle([...ids]).slice(0, n), d = m.map(id => MOVES[id]);
+    if (d.some(x => x.strike && x.timing === 'instant') && d.some(x => x.timing === 'lobbed')
+      && d.filter(x => x.tag === 'tower').length <= 2 && d.filter(x => x.tag === 'whimsy').length <= 2) return m;
+  }
+  return shuffle([...ids]).slice(0, n);
+}
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function drawCards(p, n) {
   for (let k = 0; k < n; k++) {
@@ -259,8 +279,10 @@ function drawCards(p, n) {
 const handMax = p => RULES.handMax + (p.stance === 'study' ? p.charge : 0);
 
 // field helpers (a "field" is a player: their towers, the hazards on their side, their Glorp)
-const blocked = (f, i) => !!f.towers[i] || !!(f.hazards[i] && HAZARDS[f.hazards[i].type].blocks);
-const emptyCell = (f, i) => !f.towers[i] && !f.hazards[i] && f.pos !== i;
+const blocked = (f, i) => !!f.towers[i] || !!jarAt(S.players.indexOf(f), i) || !!(f.hazards[i] && HAZARDS[f.hazards[i].type].blocks);
+const jars = () => S.jars || (S.jars = []);
+const jarAt = (fi, i) => jars().find(j => j.field === fi && j.cell === i);
+const emptyCell = (f, i) => !f.towers[i] && !f.hazards[i] && f.pos !== i && !jarAt(S.players.indexOf(f), i);
 function isBoxed(f) { const [r,c] = rc(f.pos); return KING.every(([dr,dc]) => !inb(r+dr,c+dc) || blocked(f, ix(r+dr,c+dc))); }
 function stepTargets(f, dirs) { const [r,c] = rc(f.pos); return dirs.map(([dr,dc]) => [r+dr,c+dc]).filter(([a,b]) => inb(a,b)).map(([a,b]) => ix(a,b)).filter(i => !blocked(f, i)); }
 function slideTargets(f, dirs, max = N - 1) {
@@ -271,9 +293,10 @@ function slideTargets(f, dirs, max = N - 1) {
 const towerCount = f => Object.keys(f.towers).length;
 const buildCells = f => ALL.filter(i => emptyCell(f, i));
 const hazardCells = f => ALL.filter(i => emptyCell(f, i));
-const canMove = p => !p.stuck && !p.holeLeft && p.stance !== 'root' && p.stance !== 'siege';
+const gainCharge = p => { if (!p.stance || p.charge >= RULES.chargeMax) return false; p.charge++; return true; };
+const canMove = p => !p.stuck && !p.holeLeft && p.stance !== 'root' && p.stance !== 'siege' && !(p.pt && p.pt.moved);
 const canStrike = (p, focusCombo = false) => !p.pt.noStrike && p.stance !== 'foreman' && (p.stance !== 'focus' || focusCombo);
-function whyNoMove(p) { return p.holeLeft ? 'in a Hole' : p.stuck ? 'stuck' : p.stance === 'root' ? 'Rooted' : p.stance === 'siege' ? 'in Siege' : ''; }
+function whyNoMove(p) { return p.pt && p.pt.moved ? 'already moved this turn (1 movement per turn)' : p.holeLeft ? 'in a Hole' : p.stuck ? 'stuck' : p.stance === 'root' ? 'Rooted' : p.stance === 'siege' ? 'Besieger' : ''; }
 
 // ════════════════════════════════════════════════════════════════
 //  STANCES
@@ -281,8 +304,8 @@ function whyNoMove(p) { return p.holeLeft ? 'in a Hole' : p.stuck ? 'stuck' : p.
 function endOneShot(p) { log(`${STANCES[p.stance].emoji} ${p.name}'s ${STANCES[p.stance].name} is used up.`); p.stance = null; p.charge = 0; }
 function enterStance(p, st) {
   const old = p.stance;
-  if (old === 'flow' && st !== 'flow') { gainWh(p, 2); drawCards(p, 1); log('🌊 Leaving Flow: +2 Whimsy, draw 1.'); }
-  if (old === 'focus' && st !== 'focus' && p.charge) { p.focusBonus = 2 * p.charge; log(`🎯 Leaving Focus: ${p.name}'s next strike deals +${p.focusBonus}.`); }
+  if (old === 'flow' && st !== 'flow') { gainWh(p, 2); drawCards(p, 1); log('🌊 Leaving Drifter: +2 Whimsy, draw 1.'); }
+  if (old === 'focus' && st !== 'focus' && p.charge) { p.focusBonus = 2 * p.charge; log(`🎯 Leaving Focused: ${p.name}'s next strike deals +${p.focusBonus}.`); }
   const lost = p.charge;
   p.stance = st; p.charge = 0; fx(p.seat, [p.pos], STANCES[st].emoji, 900);
   log(`🧘 ${p.name} shifts: ${stTxt(old)} → ${stTxt(st)}${lost ? ` (loses ${lost}🔸)` : ''}.`);
@@ -310,8 +333,8 @@ function dealDamage(ti, dmg, timing, ai, ignoreDef) {
   if (!ignoreDef) {
     if (timing === 'instant') {
       if (t.aegisGlorp) { t.aegisGlorp = false; log(`🐢 Aegis Shell: ${t.name} takes no damage.`); return 0; }
-      if (t.stance === 'mirror') { endOneShot(t); log(`🪞 Mirror! The hit bounces back to ${nm(ai)}.`); return dealDamage(ai, dmg, 'instant', ti, true); }
-      if (t.stance === 'brace') { endOneShot(t); dmg = Math.floor(dmg / 2); log(`🦺 Brace halves it to ${dmg}.`); }
+      if (t.stance === 'mirror') { endOneShot(t); log(`🪞 Mirrored! The hit bounces back to ${nm(ai)}.`); return dealDamage(ai, dmg, 'instant', ti, true); }
+      if (t.stance === 'brace') { endOneShot(t); dmg = Math.floor(dmg / 2); log(`🦺 Braced halves it to ${dmg}.`); }
       if (t.floopBrace && dmg > 0) { t.floopBrace = false; dmg = Math.floor(dmg / 2); log(`🛡️ The popped Bulwark halves it to ${dmg}.`); }
       if (t.rebound) { t.rebound = false; log(`⚓ Rebound hits ${nm(ai)} back for 1.`); dealDamage(ai, 1, 'instant', ti, true); if (S.winner != null) return 0; }
     } else {
@@ -319,45 +342,51 @@ function dealDamage(ti, dmg, timing, ai, ignoreDef) {
       if (t.reboundLobs) { t.reboundLobs = false; log(`⚓🪞 Rebound sends the lob back to ${nm(ai)}!`); return dealDamage(ai, dmg, 'lobbed', ti, true); }
     }
   }
-  if (timing === 'instant' && t.stance === 'siege') { dmg += 1; log('🏹 Siege: +1 (open guard).'); }
-  if (t.stance === 'soak' && dmg > 0 && t.wh > 0) { const s = Math.min(t.wh, dmg); t.wh -= s; dmg -= s; log(`🧽 Soak: ${s} damage comes out of Whimsy.`); endOneShot(t); }
+  if (timing === 'instant' && t.stance === 'siege') { dmg += 1; log('🏹 Besieger: +1 (open guard).'); }
+  if (t.stance === 'soak' && dmg > 0 && t.wh > 0) { const s = Math.min(t.wh, dmg); t.wh -= s; dmg -= s; log(`🧽 Soaker: ${s} damage comes out of Whimsy.`); endOneShot(t); }
   if (dmg <= 0) return 0;
   t.hp -= dmg; t.hitSince = true;
   log(`💥 ${t.name} takes ${dmg} damage (${Math.max(t.hp, 0)} HP left).`);
-  if (t.stance === 'hoard' && t.charge) { t.charge = 0; log(`🐿️ ${t.name}'s Hoard spills: charge lost.`); }
+  if (t.stance === 'hoard' && t.charge) { t.charge = 0; log(`🐿️ ${t.name}'s Hoarder spills: charge lost.`); }
   if (t.taunt) { gainWh(t, 2); log(`📣 Taunt pays ${t.name} +2 Whimsy.`); }
   if (t.tauntTrap) { t.tauntTrap = false; S.players[ai].stuckNext = true; log(`🕸️ Taunt trap: ${nm(ai)} can't move on their next turn.`); }
   checkWin(); return dmg;
+}
+// 💣 Mines also go off from a ⚡ instant strike on their cell, or from the centre cell of a ⏳ lob (Q39). Mine blasts don't re-trigger: the chain handles that.
+function triggerMines(ti, s) {
+  if (s.mine || S.winner != null) return; const f = S.players[ti];
+  const cells = s.timing === 'instant' ? s.cells : s.center != null ? [s.center] : [];
+  const hit = cells.find(c => f.hazards[c]?.type === 'mine'); if (hit != null) detonate(ti, hit);
 }
 function bulwarkShield(t) { const [r, c] = rc(t.pos); for (let rr = 0; rr < r; rr++) { const tw = t.towers[ix(rr, c)]; if (tw && tw.type === 'bulwark') return ix(rr, c); } return null; }
 // s = { cells, dmg, timing:'instant'|'lobbed', ignoreDef, label, onHit }
 function resolveStrike(ai, ti, s) {
   const t = S.players[ti];
   const hitsGlorp = s.cells.includes(t.pos);
-  fx(ti, s.cells, s.timing === 'lobbed' ? '💥' : '⚡', s.timing === 'lobbed' ? 850 : 550);
+  if (!s.noFx) fx(ti, s.cells, s.timing === 'lobbed' ? '💥' : '⚡', s.timing === 'lobbed' ? 850 : 550);
   const shield = (s.timing === 'instant' && hitsGlorp && !s.ignoreDef) ? bulwarkShield(t) : null;
   let broke = 0;
+  const jar = jars().find(j => j.field === ti && j.owner === ai && s.cells.includes(j.cell) && S.turn > j.built);
+  if (jar) { jar.stored += s.dmg; broke++; fx(ti, [jar.cell], '🫙', 700); log(`🫙 ${s.label} fills the Jar on ${coord(jar.cell)} (${jar.stored} stored).`); }
   s.cells.forEach(i => {
     const tw = t.towers[i]; if (!tw || i === shield) return;
+    if (s.dmg < 2) { log(`🧱 ${t.name}'s ${TOWERS[tw.type].name} shrugs off ${s.label} (towers tank hits under 2).`); broke++; return; }
     if (s.timing === 'instant' && t.aegis) { log(`🐢 Aegis Shell keeps ${t.name}'s ${TOWERS[tw.type].name} standing.`); return; }
-    log(`💢 ${s.label} smashes ${t.name}'s ${TOWERS[tw.type].emoji} ${TOWERS[tw.type].name}${tw.type === 'jar' && tw.stored ? ` (${tw.stored} spills out)` : ''}.`); delete t.towers[i]; broke++;
+    log(`💢 ${s.label} smashes ${t.name}'s ${TOWERS[tw.type].emoji} ${TOWERS[tw.type].name}.`); delete t.towers[i]; broke++;
   });
   if (hitsGlorp) {
-    if (shield != null) { log(`🛡️ ${t.name}'s Bulwark (${coord(shield)}) tanks ${s.label}.`); fx(ti, [shield], '🛡️', 900); return true; }
-    const d = dealDamage(ti, s.dmg, s.timing, ai, s.ignoreDef); if (s.onHit) s.onHit(d); return true;
+    if (shield != null) { log(`🛡️ ${t.name}'s Bulwark (${coord(shield)}) tanks ${s.label}.`); fx(ti, [shield], '🛡️', 900); triggerMines(ti, s); return true; }
+    const d = dealDamage(ti, s.dmg, s.timing, ai, s.ignoreDef); if (s.onHit) s.onHit(d); triggerMines(ti, s); return true;
   }
-  if (!broke) log(`💨 ${s.label} misses.`);
+  if (!broke && !s.mine) log(`💨 ${s.label} misses.`);
+  triggerMines(ti, s);
   return false;
 }
 function launch(ctx, s) {
   const p = ctx.p;
-  if (s.timing === 'instant' && p.pt.jarFill != null && p.towers[p.pt.jarFill]?.type === 'jar') {
-    const jar = p.towers[p.pt.jarFill]; jar.stored += s.dmg; log(`🫙 ${s.label} goes into the Jar (${jar.stored} stored).`); return null;
-  }
-  if (p.focusBonus && p.stance !== 'focus') { s.dmg += p.focusBonus; log(`🎯 Focus wind-up: +${p.focusBonus} damage.`); p.focusBonus = 0; }
+  if (p.focusBonus && p.stance !== 'focus') { s.dmg += p.focusBonus; log(`🎯 Focused wind-up: +${p.focusBonus} damage.`); p.focusBonus = 0; }
   if (p.pt.doubleDown) { const good = p.pt.doubleDown === 'good'; p.pt.doubleDown = false; if (chance(good ? 2/3 : 1/2)) { s.dmg *= 2; log('🃏 Double Down: doubled!'); } else { s.dmg = Math.floor(s.dmg / 2); log('🃏 Double Down: halved…'); } }
   if (p.pt.spicy && s.timing === 'lobbed') { p.pt.spicy = false; s.dmg += 2; log('🌶️ Spicy: +2 damage.'); }
-  if (s.timing === 'lobbed' && p.stance === 'siege' && p.charge) { s.dmg += p.charge; log(`🏹 Siege: +${p.charge} damage.`); }
   if (p.pt.pinpoint && s.timing === 'instant') { p.pt.pinpoint = false; s.ignoreDef = true; log('📍 Pinpoint: ignores stances and Bulwarks.'); }
   p.pt.lastStrike = { cells:[...s.cells], dmg:s.dmg, timing:s.timing, label:s.label };
   p.lastStrikeAny = p.pt.lastStrike;
@@ -372,13 +401,14 @@ function strikeDef(o) {
     collect: async ctx => {
       let shape = ctx.p.pt.wide ? 'rook' : (typeof o.shape === 'function' ? o.shape(ctx) : o.shape);
       if (o.timing === 'lobbed' && shape === 'single' && RULES.lobShape) shape = RULES.lobShape;
+      if (o.timing === 'lobbed' && ctx.p.stance === 'siege' && ctx.p.charge) shape = siegeShape(shape, ctx.p.charge);
       const t = await pickCell(ctx.ei, ALL, `${ctx.label}: pick a target cell on ${nm(ctx.ei)}'s field (${SHAPE_NAME[shape]}, ${o.timing === 'instant' ? '⚡ Instant' : '⏳ Lobbed'})`, shape);
       return t == null ? null : { t, shape };
     },
     apply: async (ctx, { t, shape }) => {
       if (ctx.p.pt.wide) { ctx.p.pt.wide = false; log('📏 Wide: Rook shape.'); }
       const dmg = typeof o.dmg === 'function' ? o.dmg(ctx) : o.dmg;
-      const r = launch(ctx, { cells:shapeCells(shape, t), dmg, timing:o.timing, label:ctx.label, onHit:o.onHit ? d => o.onHit(ctx, d) : null });
+      const r = launch(ctx, { cells:shapeCells(shape, t), center:t, dmg, timing:o.timing, label:ctx.label, onHit:o.onHit ? d => o.onHit(ctx, d) : null });
       if (o.after) o.after(ctx, r);
     },
   };
@@ -398,8 +428,27 @@ function towerPassive(p, cell) {
   if (t.type === 'pantry') { const n = t.step + 1 + bonus; const h = heal(p, n); t.step++; if (t.step >= 5) { delete p.towers[cell]; return `🍪 +${h} ❤️ (the Pantry crumbles)`; } return `🍪 +${h} ❤️`; }
   return '';
 }
+// 💣 Mines chain: each one hits a King area; every Mine in that area goes off next with +1 damage.
+function detonate(fi, cell) {
+  const f = S.players[fi]; const queue = [[cell, 1]]; const seen = new Set([cell]); let step = 0;
+  while (queue.length && S.winner == null) {
+    const [c, dmg] = queue.shift(); const h = f.hazards[c]; if (!h || h.type !== 'mine') continue; delete f.hazards[c];
+    const area = shapeCells('king', c); const wait = step++ * 450;
+    log(`💣 A Mine goes off on ${f.name}'s ${coord(c)} (${dmg} damage)!`);
+    resolveStrike(h.owner, fi, { cells:area, dmg, timing:'instant', label:'💣 Mine', mine:true, noFx:true });
+    if (wait) setTimeout(() => fx(fi, area, '💥', 650), wait); else fx(fi, area, '💥', 650);
+    area.forEach(a => { if (!seen.has(a) && f.hazards[a]?.type === 'mine') { seen.add(a); queue.push([a, dmg + 1]); } });
+  }
+}
+// R7b: a landed lob leaves a 🕳️ crater in its centre cell (if that cell is empty), hit or miss.
+function crater(l) {
+  const f = S.players[l.to]; if (l.center == null || !emptyCell(f, l.center)) return;
+  f.hazards[l.center] = { type:'hole', turns:RULES.hazardTurns, owner:l.from }; log(`🕳️ It leaves a crater on ${f.name}'s ${coord(l.center)}.`);
+}
 function moveGlorp(fi, to, why) {
   const f = S.players[fi]; f.pos = to; log(`🧭 ${f.name} moves to ${coord(to)} (${why}).`);
+  if (fi === S.cur && why !== 'Shoved' && !String(why).startsWith('🌪️')) f.pt.moved = true;
+  if (f.hazards[to]?.type === 'mine') detonate(fi, to);
   const h = f.hazards[to];
   if (h && h.type === 'hole') {
     f.holeLeft = S.cur === fi ? 2 : 1; log(`🕳️ ${f.name} falls into a Hole! Stuck until the end of their ${S.cur === fi ? 'next ' : ''}turn.`);
@@ -425,26 +474,26 @@ const MOVES = {
   gourmet:{ emoji:'🍳', name:'Gourmet', pool:'universal', tag:'tower', st:'root', cost:3, tower:true, text:'Build a 🍪 Pantry: heals +1, +2, +3, +4, +5 at the start of your next 5 turns, then crumbles.',
     combo:{ stance:'foreman', cost:1, text:'the Pantry starts at +2' },
     collect: ctx => pickOwnBuild(ctx, 'Pantry'), apply: async (ctx, c) => buildTower(ctx, 'pantry', c, { step: ctx.combo ? 1 : 0 }) },
-  quick_learner:{ emoji:'🎒', name:'Quick Learner', pool:'universal', tag:'whimsy', st:'study', cost:1, text:'Your Whimsy cap is +2 for 3 turns.',
+  quick_learner:{ emoji:'🎒', name:'Quick Learner', pool:'universal', tag:'whimsy', st:'study', cost:1, once:true, text:'Your Whimsy cap is +2 for this turn and your next 2. Once per turn (stacks across turns).',
     combo:{ stance:'study', cost:1, text:'+2 cap for the rest of the fight instead' },
-    apply: async ctx => { if (ctx.combo) { ctx.p.capPerm += 2; log(`🎒 ${ctx.p.name}'s cap is +2 for the rest of the fight.`); } else { ctx.p.capBoost = { n:2, turns:3 }; log(`🎒 ${ctx.p.name}'s cap is +2 for 3 turns.`); } } },
+    apply: async ctx => { if (ctx.combo) { ctx.p.capPerm += 2; log(`🎒 ${ctx.p.name}'s cap is +2 for the rest of the fight.`); } else { const b = ctx.p.capBoost; ctx.p.capBoost = { n:(b ? b.n : 0) + 2, turns:3 }; log(`🎒 ${ctx.p.name}'s cap is +${ctx.p.capBoost.n} (${cap(ctx.p)}) for this turn and the next 2.`); } } },
   light_snack:{ emoji:'🍎', name:'Light Snack', pool:'universal', tag:'defence', st:'brace', cost:'snack', text:'+2 max HP, heal 2. Costs 1, then +1 every use (whole fight).',
     combo:{ stance:'root', cost:1, text:'+4 max HP instead' },
     apply: async ctx => { const m = ctx.combo ? 4 : 2; ctx.p.maxHp += m; const h = heal(ctx.p, 2); ctx.p.snackUses++; log(`🍎 ${ctx.p.name}: +${m} max HP (${ctx.p.maxHp}), heals ${h}.`); } },
   warm_aura:{ emoji:'🕯️', name:'Warm Aura', pool:'universal', tag:'tower', st:'foreman', cost:3, tower:true, text:'Build a ⛲ Whimsy Well (+1 Whimsy at the start of your turn).',
-    combo:{ stance:'hoard', cost:1, text:'the Well pays +2 instead, while you stay in Hoard' },
+    combo:{ stance:'hoard', cost:1, text:'the Well pays +2 instead, while you stay Hoarder' },
     collect: ctx => pickOwnBuild(ctx, 'Whimsy Well'), apply: async (ctx, c) => buildTower(ctx, 'well', c, { big: !!ctx.combo }) },
   shared_meal:{ emoji:'🥘', name:'Shared Meal', pool:'universal', tag:'strike', st:'siege', cost:4, text:'⏳ King shape, 4 damage.',
     combo:{ stance:'siege', cost:'all', text:'Queen shape instead, +1 damage per 🔸' },
     ...strikeDef({ shape: ctx => ctx.combo ? 'queen' : 'king', timing:'lobbed', dmg: ctx => 4 + (ctx.combo ? ctx.cash : 0) }) },
-  mentors_glow:{ emoji:'🎓', name:"Mentor's Glow", pool:'universal', tag:'whimsy', st:'overcharge', cost:1, text:'+3 Whimsy if you have less HP than the opponent, otherwise +1.',
+  mentors_glow:{ emoji:'🎓', name:"Mentor's Glow", pool:'universal', tag:'whimsy', st:'overcharge', cost:1, text:'+3 Whimsy if you have less HP than the opponent, otherwise +1. +1🔸 if you’re in a stance.',
     combo:{ stance:'soak', cost:1, text:'+2 more' },
-    apply: async ctx => { const n = (ctx.p.hp < ctx.e.hp ? 3 : 1) + (ctx.combo ? 2 : 0); gainWh(ctx.p, n); log(`🎓 +${n} Whimsy.`); } },
-  overclock:{ emoji:'⏩', name:'Overclock', pool:'universal', tag:'whimsy', st:'overcharge', cost:0, text:'+3 Whimsy now; take 3 damage (can’t be prevented).',
+    apply: async ctx => { const n = (ctx.p.hp < ctx.e.hp ? 3 : 1) + (ctx.combo ? 2 : 0); gainWh(ctx.p, n); const ch = gainCharge(ctx.p); log(`🎓 +${n} Whimsy${ch ? ', +1🔸' : ''}.`); } },
+  overclock:{ emoji:'⏩', name:'Overclock', pool:'universal', tag:'whimsy', st:'overcharge', cost:0, text:'+3 Whimsy now; take 6 damage (can’t be prevented).',
     combo:{ stance:'overcharge', cost:'all', text:'take no damage, and +1 more Whimsy per 🔸' },
     apply: async ctx => { const n = 3 + (ctx.combo ? ctx.cash : 0); gainWh(ctx.p, n);
-      if (!ctx.combo) ctx.p.hp -= 3;
-      log(`⏩ ${ctx.p.name} overclocks: +${n} Whimsy${ctx.combo ? ' (no damage)' : `, −3 HP (${ctx.p.hp} left)`}.`); checkWin(); } },
+      if (!ctx.combo) ctx.p.hp -= 6;
+      log(`⏩ ${ctx.p.name} overclocks: +${n} Whimsy${ctx.combo ? ' (no damage)' : `, −6 HP (${ctx.p.hp} left)`}.`); checkWin(); } },
   specialist:{ emoji:'🔍', name:'Specialist', pool:'universal', tag:'strike', st:'focus', cost:'x', strike:true, timing:'instant', text:'Discard X boosters (1✨ each, up to 5): X separate ⚡ Single hits of 1 damage.',
     combo:{ stance:'focus', cost:'all', text:'the whole dump goes as one ⏳ Plus-shaped lob of X + 2 per 🔸' },
     usable: ctx => ctx.p.hand.length > 0 && ctx.p.wh >= 1,
@@ -459,19 +508,19 @@ const MOVES = {
       const p = ctx.p; const X = picks.length; p.wh -= X;
       picks.sort((a, b) => b - a).forEach(k => S.discard.push(p.hand.splice(k, 1)[0]));
       log(`🔍 ${p.name} discards ${X} card${X > 1 ? 's' : ''} (−${X}✨).`);
-      if (ctx.combo) launch(ctx, { cells:shapeCells('plus', t), dmg: X + 2 * ctx.cash, timing:'lobbed', label:'Specialist' });
+      if (ctx.combo) launch(ctx, { cells:shapeCells('plus', t), center:t, dmg: X + 2 * ctx.cash, timing:'lobbed', label:'Specialist' });
       else for (let k = 0; k < X && S.winner == null; k++) launch(ctx, { cells:[t], dmg:1, timing:'instant', label:`Specialist ${k + 1}/${X}` });
     } },
-  polymath:{ emoji:'🧩', name:'Polymath', pool:'universal', tag:'strike', st:'flow', cost:2, text:'⏳ X shape. Damage = 1 + 2 per play you made earlier this turn (max 7).',
+  polymath:{ emoji:'🧩', name:'Polymath', pool:'universal', tag:'strike', st:'flow', cost:2, text:'⏳ Puzzle piece (its whole row + the 4 diagonal cells). Damage = 1 + 2 per play you made earlier this turn (max 7).',
     combo:{ stance:'focus', cost:'all', text:'+2 damage per 🔸' },
-    ...strikeDef({ shape:'x', timing:'lobbed', dmg: ctx => Math.min(7, 1 + 2 * (ctx.p.pt.plays.length - 1)) + (ctx.combo ? 2 * ctx.cash : 0) }) },
-  sibling_rivalry:{ emoji:'👊', name:'Sibling Rivalry', pool:'universal', tag:'strike', st:'focus', cost:1, text:'⚡ Single, 1 damage, or 2 if you were hit since your last turn.',
+    ...strikeDef({ shape:'puzzle', timing:'lobbed', dmg: ctx => Math.min(7, 1 + 2 * (ctx.p.pt.plays.length - 1)) + (ctx.combo ? 2 * ctx.cash : 0) }) },
+  sibling_rivalry:{ emoji:'👊', name:'Sibling Rivalry', pool:'universal', tag:'strike', st:'focus', cost:1, text:'⚡ Line of 2 (the cell + the one behind it), 1 damage, or 2 if you were hit since your last turn.',
     combo:{ stance:'brace', cost:1, text:'always 2 damage' },
-    ...strikeDef({ shape:'single', timing:'instant', dmg: ctx => (ctx.p.hitSince || ctx.combo) ? 2 : 1 }) },
+    ...strikeDef({ shape:'line2', timing:'instant', dmg: ctx => (ctx.p.hitSince || ctx.combo) ? 2 : 1 }) },
   // ── Gilded ──
-  coin_nose:{ emoji:'👃', name:'Coin Nose', pool:'gilded', tag:'whimsy', st:'soak', cost:1, text:'Steal 1 Whimsy per enemy tower (max 3).',
+  coin_nose:{ emoji:'👃', name:'Coin Nose', pool:'gilded', tag:'whimsy', st:'soak', cost:1, text:'Steal 1 Whimsy per enemy tower (max 3), and 1🔸 if they have any (into your stance).',
     combo:{ stance:'hoard', cost:1, text:'steal 1 more' },
-    apply: async ctx => { const n = Math.min(Math.min(3, towerCount(ctx.e)) + (ctx.combo ? 1 : 0), ctx.e.wh); ctx.e.wh -= n; gainWh(ctx.p, n); log(`👃 ${ctx.p.name} sniffs out ${n} Whimsy.`); } },
+    apply: async ctx => { const n = Math.min(Math.min(3, towerCount(ctx.e)) + (ctx.combo ? 1 : 0), ctx.e.wh); ctx.e.wh -= n; gainWh(ctx.p, n); let ch = false; if (ctx.e.charge > 0) { ctx.e.charge--; ch = gainCharge(ctx.p); } log(`👃 ${ctx.p.name} sniffs out ${n} Whimsy${ch ? ' and 1🔸' : ''}.`); } },
   treasure_sense:{ emoji:'💎', name:'Treasure Sense', pool:'gilded', tag:'whimsy', st:'study', cost:1, text:'Look at the top 3 boosters, keep 1 (the rest are discarded).',
     combo:{ stance:'hoard', cost:1, text:'keep 2' },
     apply: async ctx => {
@@ -534,12 +583,12 @@ const MOVES = {
   rebound:{ emoji:'⚓', name:'Rebound', pool:'titan', tag:'defence', st:'mirror', cost:2, text:'Until your next turn you can’t be moved by the opponent, and the next ⚡ hit on you also hits the attacker for 1.',
     combo:{ stance:'mirror', cost:1, text:'it also sends ⏳ lobs back' },
     apply: async ctx => { ctx.p.anchored = true; ctx.p.rebound = true; if (ctx.combo) ctx.p.reboundLobs = true; log(`⚓ ${ctx.p.name} digs in${ctx.combo ? ' (lobs bounce too)' : ''}.`); } },
-  fortress:{ emoji:'🏰', name:'Fortress', pool:'titan', tag:'tower', st:'foreman', cost:2, text:'All your towers trigger their passive now.',
+  fortress:{ emoji:'🏰', name:'Fortress', pool:'titan', tag:'tower', st:'foreman', cost:2, once:true, text:'All your towers trigger their passive now (once per turn).',
     combo:{ stance:'foreman', cost:2, text:'they trigger twice' },
     apply: async ctx => { const r = []; for (let k = 0; k < (ctx.combo ? 2 : 1); k++) Object.keys(ctx.p.towers).map(Number).filter(c => ctx.p.towers[c]).forEach(c => r.push(towerPassive(ctx.p, c))); log(`🏰 Fortress: ${r.filter(Boolean).join(', ') || 'nothing to trigger'}.`); } },
-  taunt:{ emoji:'📣', name:'Taunt', pool:'titan', tag:'strike', st:'trapper', cost:1, text:'⚡ Single, 1 damage. Until your next turn, +2 Whimsy each time you’re hit.',
+  taunt:{ emoji:'📣', name:'Taunt', pool:'titan', tag:'strike', st:'trapper', cost:1, text:'⚡ Plus, 1 damage. Until your next turn, +2 Whimsy each time you’re hit.',
     combo:{ stance:'trapper', cost:2, text:'if they hit you, they can’t move on their next turn' },
-    ...strikeDef({ shape:'single', timing:'instant', dmg:1, after: ctx => { ctx.p.taunt = true; if (ctx.combo) ctx.p.tauntTrap = true; } }) },
+    ...strikeDef({ shape:'plus', timing:'instant', dmg:1, after: ctx => { ctx.p.taunt = true; if (ctx.combo) ctx.p.tauntTrap = true; } }) },
   // ── Prismatic ──
   jackpot:{ emoji:'🎰', name:'Jackpot', pool:'prismatic', tag:'strike', st:'siege', cost:3, text:'⏳ X shape. Spin 3 reels: 4 damage per reel matching the first (4, 8 or 12).',
     combo:{ stance:'mirror', cost:1, text:'re-spin one reel that missed' },
@@ -563,10 +612,10 @@ const MOVES = {
       if (ctx.combo) { const a = rnd(5), b = rnd(5); const r = await choose([a, b].map(x => ({ emoji:O[x][0], label:O[x][1] })), 1, '🍭 Chaos Treat: pick one'); k = r[0] === 0 ? a : b; }
       O[k][2](ctx.p); log(`🍭 Treat: ${O[k][1]}.`);
     } },
-  lucky_streak:{ emoji:'🍀', name:'Lucky Streak', pool:'prismatic', tag:'strike', st:'flow', cost:2, strike:true, timing:'instant', text:'⚡ Single, 1 damage, then a 50% chance to hit again (max 4 hits).',
+  lucky_streak:{ emoji:'🍀', name:'Lucky Streak', pool:'prismatic', tag:'strike', st:'flow', cost:2, strike:true, timing:'instant', text:'⚡ Single, 1 damage, then a 50% chance to hit again (max 8 hits).',
     combo:{ stance:'dodge', cost:1, text:'75% chance to keep going' },
     collect: ctx => pickCell(ctx.ei, ALL, 'Lucky Streak: pick a target cell', 'single'),
-    apply: async (ctx, t) => { let hits = 1; while (hits < 4 && chance(ctx.combo ? 0.75 : 0.5)) hits++; log(`🍀 Streak of ${hits}!`);
+    apply: async (ctx, t) => { let hits = 1; while (hits < 8 && chance(ctx.combo ? 0.75 : 0.5)) hits++; log(`🍀 Streak of ${hits}!`);
       for (let k = 0; k < hits && S.winner == null; k++) launch(ctx, { cells:[t], dmg:1, timing:'instant', label:'Lucky Streak' }); } },
   spectrum:{ emoji:'🌈', name:'Spectrum', pool:'prismatic', tag:'arena', st:'flow', cost:2, text:'Set a random arena (not the current one).',
     combo:{ stance:'flow', cost:1, text:'you pick it' },
@@ -593,7 +642,7 @@ const CARDS = {
   castling:{ emoji:'🔄', name:'Castling', group:'Move', tag:'move', cost:1, rarity:'U', text:'Swap places with one of your towers (not while standing in a hazard).',
     usable: ctx => canMove(ctx.p) && towerCount(ctx.p) > 0 && !ctx.p.hazards[ctx.p.pos],
     collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.towers).map(Number), 'Castling: swap with which tower?'),
-    apply: async (ctx, c) => { const p = ctx.p; p.towers[p.pos] = p.towers[c]; delete p.towers[c]; p.pos = c; log(`🔄 ${p.name} castles to ${coord(c)}.`); } },
+    apply: async (ctx, c) => { const p = ctx.p; p.towers[p.pos] = p.towers[c]; delete p.towers[c]; p.pos = c; p.pt.moved = true; log(`🔄 ${p.name} castles to ${coord(c)}.`); } },
   // Fuel
   pep:     { emoji:'🎉', name:'Pep Talk', group:'Fuel', tag:'whimsy', cost:0, rarity:'C', text:'+2 Whimsy.', apply: async ctx => gainWh(ctx.p, 2) },
   sugar:   { emoji:'🧃', name:'Sugar Rush', group:'Fuel', tag:'whimsy', cost:0, rarity:'U', text:'+4 Whimsy now; no income at the start of your next turn.', apply: async ctx => { gainWh(ctx.p, 4); ctx.p.noIncome = true; } },
@@ -623,13 +672,18 @@ const CARDS = {
   demolish:{ emoji:'🧨', name:'Demolish', group:'Disrupt', tag:'tower', cost:2, rarity:'C', text:'Destroy one enemy tower.',
     usable: ctx => towerCount(ctx.e) > 0,
     collect: ctx => pickCell(ctx.ei, Object.keys(ctx.e.towers).map(Number), 'Demolish: which tower?'), apply: async (ctx, c) => { log(`🧨 ${TOWERS[ctx.e.towers[c].type].name} demolished.`); delete ctx.e.towers[c]; } },
+  rolling_pin:{ emoji:'🥖', name:'Rolling Pin', group:'Disrupt', tag:'strike', cost:2, rarity:'C', text:'⏳ Rook lob (whole row + column), 2 damage. Flattens every tower in its lines.',
+    usable: ctx => canStrike(ctx.p), ...strikeDef({ shape:'rook', timing:'lobbed', dmg:2 }) },
+  mine:    { emoji:'💣', name:'Mine', group:'Disrupt', tag:'hazard', cost:1, rarity:'C', copies:4, special:true, text:'Plant a Mine on an empty cell of their field. A Glorp stepping on it, a ⚡ strike on it, or the centre of a ⏳ lob sets it off: 1 damage in a King area, and nearby Mines chain (+1 damage each link). Never expires.',
+    collect: ctx => pickEnemyHazard(ctx), apply: async (ctx, c) => { ctx.e.hazards[c] = { type:'mine', turns:99, owner:ctx.pi }; fx(ctx.ei, [c], '💣'); log(`💣 ${ctx.p.name} plants a Mine on ${ctx.e.name}'s ${coord(c)}.`); } },
   sweep:   { emoji:'🧹', name:'Sweep', group:'Disrupt', tag:'hazard', cost:1, rarity:'C', text:'Remove one hazard from your field.',
     usable: ctx => Object.keys(ctx.p.hazards).length > 0,
     collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.hazards).map(Number), 'Sweep: which hazard?'),
     apply: async (ctx, c) => { delete ctx.p.hazards[c]; if (ctx.p.pos === c) ctx.p.holeLeft = 0; log('🧹 Swept.'); } },
   // Tower tools
-  jar:     { emoji:'🫙', name:'Savings Jar', group:'Tower', tag:'tower', cost:1, rarity:'U', text:'Build a Jar. Your ⚡ strikes this turn go into it instead of hitting. Any later turn, 🎆 Pop it to topple: Rook damage = stored (1✨ per 3).',
-    collect: ctx => pickOwnBuild(ctx, 'Savings Jar'), apply: async (ctx, c) => { buildTower(ctx, 'jar', c, { stored:0 }); ctx.p.pt.jarFill = c; log('🫙 This turn, your ⚡ strikes go into the Jar.'); } },
+  jar:     { emoji:'🫙', name:'Savings Jar', group:'Tower', tag:'tower', cost:1, rarity:'U', text:'Put a Jar on an empty cell of THEIR field. From your next turn, your strikes that hit it fill it with their damage. 🎆 Pop it (free) to topple: Rook damage from the Jar = stored. It blocks their Glorp like any tower.',
+    collect: ctx => pickCell(ctx.ei, buildCells(ctx.e), `${ctx.label}: pick an empty cell on ${nm(ctx.ei)}'s field for the Jar`),
+    apply: async (ctx, c) => { jars().push({ owner:ctx.pi, field:ctx.ei, cell:c, stored:0, built:S.turn }); fx(ctx.ei, [c], '✨'); log(`🫙 ${ctx.p.name} puts a Savings Jar on ${nm(ctx.ei)}'s ${coord(c)}. Hit it on later turns to fill it.`); } },
   selloff: { emoji:'💸', name:'Sell Off', group:'Tower', tag:'tower', cost:0, rarity:'U', text:'Destroy one of your towers: +Whimsy = rounds it was up (max 5).',
     usable: ctx => towerCount(ctx.p) > 0,
     collect: ctx => pickCell(ctx.pi, Object.keys(ctx.p.towers).map(Number), 'Sell Off: which tower?'),
@@ -674,7 +728,7 @@ const comboCostTxt = cb => cb.cost === 'all' ? 'cash in all 🔸' : `${cb.cost}�
 // which ways can this move be used right now?
 function moveModes(p, id, ctx) {
   const d = MOVES[id]; const cb = d.combo;
-  if (RULES.lobOncePerTurn && d.timing === 'lobbed' && p.pt.uses[id]) return { normal:false, combo:false };
+  if ((RULES.lobOncePerTurn && d.timing === 'lobbed' || d.once) && p.pt.uses[id]) return { normal:false, combo:false };
   const normal = (!d.strike || canStrike(p, false)) && (!d.usable || d.usable({ ...ctx, combo:false }));
   const ready = !!cb && p.stance === cb.stance && (cb.cost === 'all' ? p.charge >= 1 : p.charge >= cb.cost);
   const combo = ready && (!d.strike || canStrike(p, cb.stance === 'focus')) && (!d.usable || d.usable({ ...ctx, combo:true }));
@@ -761,27 +815,28 @@ async function useShift() {
   try { if (await confirmShift(p, st)) { enterStance(p, st); p.pt.lastTag = null; } }
   finally { busy = false; afterAction(); }
 }
-const popReady = (p, t) => t.type === 'jar' ? (t.stored > 0 && t.built < S.turn) : (t.age || 0) >= (RULES.mature[t.type] || 99);
+const popReady = (p, t) => (t.age || 0) >= (RULES.mature[t.type] || 99);
+const myJars = pi => jars().filter(j => j.owner === pi && j.stored > 0);
 function popPreview(t) {
   if (t.type === 'well') return `+${Math.min(8, 2 * t.age)} Whimsy`;
   if (t.type === 'pantry') { let h = 0; for (let k = t.step + 1; k <= 5; k++) h += k; return `heal ${h}`; }
   if (t.type === 'bulwark') return 'next ⚡ hit halved + 1 damage to them';
-  return `${t.stored} damage, ${Math.ceil(t.stored / 3)}✨`;
+  return '';
 }
 async function floopMenu() {
   if (busy) return; busy = true;
   try {
-    const p = P(); const list = Object.entries(p.towers).filter(([, t]) => popReady(p, t));
-    const r = await choose(list.map(([c, t]) => ({ emoji:TOWERS[t.type].emoji, label:`🎆 Pop ${TOWERS[t.type].name} (${coord(+c)}): ${popPreview(t)}`.slice(0, 100), desc: t.type === 'jar' ? 'Topple it onto their field (Rook shape).' : `${TOWERS[t.type].pop}. The tower is destroyed.` })), 1, '🎆 Pop which tower? (it breaks)', true);
+    const p = P(); const list = Object.entries(p.towers).filter(([, t]) => popReady(p, t)); const js = myJars(S.cur);
+    const r = await choose([...list.map(([c, t]) => ({ emoji:TOWERS[t.type].emoji, label:`🎆 Pop ${TOWERS[t.type].name} (${coord(+c)}): ${popPreview(t)}`.slice(0, 100), desc:`${TOWERS[t.type].pop}. The tower is destroyed.` })),
+      ...js.map(j => ({ emoji:'🫙', label:`🎆 Topple the Jar on their ${coord(j.cell)}: ${j.stored} damage`, desc:'Rook shape from the Jar’s cell (its row and column). Free.' }))], 1, '🎆 Pop which? (it breaks)', true);
     if (!r) return;
-    const cell = +list[r[0]][0]; const t = p.towers[cell];
-    if (t.type === 'jar') {
-      const cost = Math.ceil(t.stored / 3); if (cost > p.wh) return toast(`Toppling costs ${cost}✨.`);
+    if (r[0] >= list.length) {
+      const j = js[r[0] - list.length];
       if (!canStrike(p)) return toast(`You can't strike right now (${p.pt.noStrike ? 'Meditate' : stTxt(p.stance)}).`);
-      const tgt = await pickCell(other(S.cur), ALL, `🫙 Topple the Jar (${t.stored} damage, Rook shape): aim where?`, 'rook'); if (tgt == null) return;
-      p.wh -= cost; const dmg = t.stored; delete p.towers[cell]; log(`🫙 ${p.name} topples the Jar (−${cost}✨)!`);
-      launch({ ...ctxFor() }, { cells:shapeCells('rook', tgt), dmg, timing:'instant', label:'Savings Jar' }); return;
+      S.jars = jars().filter(x => x !== j); log(`🫙 ${p.name} topples the Jar on ${coord(j.cell)}!`);
+      launch({ ...ctxFor() }, { cells:shapeCells('rook', j.cell), dmg:j.stored, timing:'instant', label:'Savings Jar' }); return;
     }
+    const cell = +list[r[0]][0]; const t = p.towers[cell];
     const prev = popPreview(t); delete p.towers[cell]; fx(S.cur, [cell], '🎆');
     if (t.type === 'well') p.wh += Math.min(8, 2 * t.age);
     if (t.type === 'pantry') { let h = 0; for (let k = t.step + 1; k <= 5; k++) h += k; heal(p, h); }
@@ -805,18 +860,18 @@ function startTurn() {
   if (S.winner != null) { render(); return; }
   p.anchored = false; p.taunt = false; p.tauntTrap = false; p.aegis = false; p.aegisGlorp = false; p.rebound = false; p.reboundLobs = false; p.floopBrace = false; p.nudge = null;
   // hazards on my field tick down (a Hole with a Glorp in it waits)
-  Object.entries(p.hazards).forEach(([c, h]) => { if (h.type === 'hole' && +c === p.pos && p.holeLeft) return; h.turns--; if (h.turns <= 0) { delete p.hazards[c]; if (h.type === 'gold') { gainWh(S.players[h.owner], 2); log(`🟨 Gold expires: ${nm(h.owner)} +2 Whimsy.`); } } });
+  Object.entries(p.hazards).forEach(([c, h]) => { if (h.type === 'mine' || (h.type === 'hole' && +c === p.pos && p.holeLeft)) return; h.turns--; if (h.turns <= 0) { delete p.hazards[c]; if (h.type === 'gold') { gainWh(S.players[h.owner], 2); log(`🟨 Gold expires: ${nm(h.owner)} +2 Whimsy.`); } } });
   // stance charge
   if (p.stance) {
-    if (p.stance === 'focus') { p.capLoss++; log(`🎯 Focus: ${p.name}'s max Whimsy −1 for the fight.`); }
+    if (p.stance === 'focus') { p.capLoss++; log(`🎯 Focused: ${p.name}'s max Whimsy −1 for the fight.`); }
     addCharge(p, 1);
   }
   // income
   if (p.noIncome) { p.noIncome = false; log(`🧃 Sugar crash: no income for ${p.name}.`); }
   else gainWh(p, RULES.income);
   if (S.arena?.id === 'bloom') gainWh(p, 1);
-  if (p.stance === 'hoard' && p.charge) { gainWh(p, p.charge); log(`🐿️ Hoard pays ${p.name} +${p.charge}.`); }
-  if (p.stance === 'root' && p.charge) { const h = heal(p, p.charge); if (h) log(`🌱 Root heals ${p.name} ${h}.`); }
+  if (p.stance === 'hoard' && p.charge) { gainWh(p, p.charge); log(`🐿️ Hoarder pays ${p.name} +${p.charge}.`); }
+  if (p.stance === 'root' && p.charge) { const h = heal(p, p.charge); if (h) log(`🌱 Rooted heals ${p.name} ${h}.`); }
   // towers
   const tw = [];
   Object.keys(p.towers).map(Number).forEach(c => { const t = p.towers[c]; t.age = (t.age || 0) + 1; const r = towerPassive(p, c); if (r) tw.push(r); });
@@ -840,7 +895,7 @@ function endTurn(forced) {
   }
   stopTimer();
   if (RULES.lobLanding === 'end') { const mine = S.lobbed.filter(l => l.to === S.cur); S.lobbed = S.lobbed.filter(l => l.to !== S.cur);
-    mine.forEach(l => { if (S.winner == null) { log(`⏳ ${nm(l.from)}'s ${l.label} lands!`); resolveStrike(l.from, l.to, l); } }); if (S.winner != null) return render(); }
+    mine.forEach(l => { if (S.winner == null) { log(`⏳ ${nm(l.from)}'s ${l.label} lands!`); resolveStrike(l.from, l.to, l); crater(l); } }); if (S.winner != null) return render(); }
   if (p.boxedAtStart && isBoxed(p)) { S.winner = other(S.cur); log(`🟫 ${p.name} is BRICKED! ${nm(S.winner)} wins.`); return render(); }
   p.stuck = p.stuckNext; p.stuckNext = false; p.hitSince = false;
   if (p.holeLeft) { p.holeLeft--; if (!p.holeLeft && p.hazards[p.pos]?.type === 'hole') { delete p.hazards[p.pos]; log(`🕳️ ${p.name} climbs out; the Hole fills.`); } }
@@ -848,7 +903,7 @@ function endTurn(forced) {
   if (p.wh > cap(p)) { if (p.stance === 'overcharge') log(`🌩️ ${p.wh - cap(p)} over-cap Whimsy fizzles away.`); p.wh = cap(p); }
   if (S.arena) { S.arena.turns--; if (S.arena.turns <= 0) {
     const a = S.arena.id; log(`${ARENAS[a].emoji} ${ARENAS[a].name} fades.`); S.arena = null;
-    if (a === 'quake') { S.players.forEach(f => { f.towers = {}; f.hazards = {}; f.holeLeft = 0; }); log('🌋 QUAKE! Every tower and hazard on both fields is destroyed.'); }
+    if (a === 'quake') { S.players.forEach(f => { f.towers = {}; f.hazards = {}; f.holeLeft = 0; }); S.jars = []; log('🌋 QUAKE! Every tower and hazard on both fields is destroyed.'); }
   } }
   S.cur = other(S.cur); S.turn++;
   startTurn();
@@ -923,23 +978,57 @@ function cellEmoji(fi, i, noFx = false) {
   if (f.pos === i) return warned ? '❗' : (f.holeLeft ? '🫠' : GLORP_EMOJI[fi]);
   if (warned) return '⚠️';
   if (f.towers[i]) return f.towers[i].asleep ? '💤' : TOWERS[f.towers[i].type].emoji;
+  if (jarAt(fi, i)) return '🫙';
   if (f.hazards[i]) return HAZARDS[f.hazards[i].type].emoji;
   return '⬛';
 }
 // Row 1 always faces the middle: the top field (seat 1) is drawn upside down.
 const FIELD_ROWS = fi => fi === 1 ? [4,3,2,1,0] : [0,1,2,3,4];
+// The whole arena, framed by a 1-emoji ring: ▫️ normally, the arena's emoji while one is active.
+function arenaBoard() {
+  const r = S.arena ? ARENAS[S.arena.id].emoji : '▫️';
+  const rows = f => gridText(f).split('\n').map(l => r + l + r);
+  return [r.repeat(7), ...rows(1), r + '➖'.repeat(5) + r, ...rows(0), r.repeat(7)].join('\n');
+}
 function gridText(fi, labels = false) {
   return FIELD_ROWS(fi).map(r => (labels ? `${r + 1} ` : '') + [0,1,2,3,4].map(c => cellEmoji(fi, ix(r, c), labels)).join('')).join('\n');
 }
 function statusIcons(p) {
   return (p.anchored ? '⚓' : '') + (p.taunt ? '📣' : '') + (p.aegis ? '🐢' : '') + (p.absorb ? '🫧' : '') + (p.stuck ? '🍯' : '') + (p.holeLeft ? '🕳️' : '') + (p.skip ? '⏭️' : '') + (p.focusBonus ? `🎯+${p.focusBonus}` : '');
 }
+function cellShort(fi, i) {
+  const f = S.players[fi], j = jarAt(fi, i), t = f.towers[i], h = f.hazards[i];
+  if (f.pos === i) return `${f.name}'s Glorp`;
+  if (t) return TOWERS[t.type].name; if (j) return `${nm(j.owner)}'s Jar (${j.stored})`; if (h) return `${HAZARDS[h.type].name} (${h.turns} turns)`;
+  return 'empty';
+}
+// 🔍 Inspect: everything about one cell (on Discord: an ephemeral reply to the select).
+function cellInfo(fi, i) {
+  const f = S.players[fi], out = [`**${f.name}'s ${coord(i)}**`];
+  if (f.pos === i) { out.push(`${GLORP_EMOJI[fi]} ${f.name}'s Glorp · ❤️ ${Math.max(0, f.hp)}/${f.maxHp} · ✨ ${f.wh}/${cap(f)} · ${stanceShort(f)}`);
+    if (f.stance) out.push(`> ${STANCES[f.stance].emoji} ${STANCES[f.stance].text}`);
+    const ic = statusIcons(f); if (ic) out.push(`Effects: ${ic}`); if (f.holeLeft) out.push('🕳️ Stuck in a Hole: can’t move until the end of its next turn.'); }
+  const t = f.towers[i];
+  if (t) { const m = RULES.mature[t.type], age = t.age || 0;
+    out.push(`${TOWERS[t.type].emoji} **${TOWERS[t.type].name}** (${f.name}'s) · standing ${age} turn${age === 1 ? '' : 's'}${t.asleep ? ' · 💤 asleep' : ''}`);
+    out.push(`> ${TOWERS[t.type].passive}`);
+    if (t.type === 'pantry') out.push(`> Next heal: +${t.step + 1} · ${5 - t.step} heals left`);
+    if (m) out.push(age >= m ? `🎆 Ready to Pop: ${popPreview(t)}` : `🎆 Pop in ${m - age} more turn${m - age === 1 ? '' : 's'} (${TOWERS[t.type].pop})`); }
+  const j = jarAt(fi, i);
+  if (j) out.push(`🫙 **${nm(j.owner)}'s Savings Jar** · holds ${j.stored} · ${S.turn > j.built ? `${nm(j.owner)}'s strikes that hit it fill it` : 'fills from next turn'} · topples in a Rook from here · blocks ${f.name}'s Glorp`);
+  const h = f.hazards[i];
+  if (h) out.push(`${HAZARDS[h.type].emoji} **${HAZARDS[h.type].name}** (by ${nm(h.owner)}) · ${h.turns} turn${h.turns === 1 ? '' : 's'} left\n> ${HAZARDS[h.type].text}`);
+  S.lobbed.filter(l => l.to === fi && l.cells.includes(i)).forEach(l => out.push(`⚠️ **Incoming:** ${nm(l.from)}'s ${l.label}, ${l.dmg} damage, lands at the end of ${f.name}'s turn`));
+  if (out.length === 1) out.push('⬛ Empty.');
+  if (S.arena) out.push(`${ARENAS[S.arena.id].emoji} Arena: ${ARENAS[S.arena.id].name}, ${S.arena.turns} turns left`);
+  return out.join('\n');
+}
 const stanceShort = p => p.stance ? `${STANCES[p.stance].emoji} ${STANCES[p.stance].name}${p.charge ? ' ' + '🔸'.repeat(p.charge) : ''}` : '—';
 function statusLine(fi) {
   const p = S.players[fi]; const ic = statusIcons(p);
   return `${GLORP_EMOJI[fi]} **${esc(p.name)}** ${TRAITS[p.trait].emoji}  ❤️ ${Math.max(0, p.hp)}/${p.maxHp} · ✨ ${p.wh}/${cap(p)} · 🃏 ${p.hand.length} · ${stanceShort(p)}${ic ? ' · ' + ic : ''}`;
 }
-const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)-# ([^\n]*)/g, '$1<span class="sub">$2</span>').replace(/\n/g, '<br>'); // -# = Discord subtext
 const arenaLine = () => S.arena ? `${ARENAS[S.arena.id].emoji} **${ARENAS[S.arena.id].name}** · ${Math.ceil(S.arena.turns / 2)} round${Math.ceil(S.arena.turns / 2) > 1 ? 's' : ''} left · ${ARENAS[S.arena.id].text}` : '';
 const lobLine = l => `${MOVES_BY_LABEL(l.label)} **${esc(l.label)}** ${l.dmg} → ${esc(nm(l.to))}${S.players[l.to].pos != null && l.cells.includes(S.players[l.to].pos) ? ' 🎯' : ''}`;
 function MOVES_BY_LABEL(label) { const m = Object.values(MOVES).find(x => label.startsWith(x.name)); return m ? m.emoji : '⏳'; }
@@ -953,7 +1042,7 @@ function battleMessageHTML() {
   return `<div class="embed" style="border-color:${S.winner != null ? '#23a55a' : S.cur === 1 ? '#a371f7' : '#f0b232'}">
     <div class="etitle">⚔️ ${esc(S.players[0].name)} vs ${esc(S.players[1].name)} · Round ${round()}</div>
     <div class="edesc">${md(head)}<br>${md(statusLine(1))}
-      <div class="gridtext">${gridText(1)}</div><div class="gridtext">➖➖➖➖➖</div><div class="gridtext">${gridText(0)}</div>${md(statusLine(0))}</div>
+      <div class="gridtext">${arenaBoard()}</div>${md(statusLine(0))}</div>
     ${fields.map(([n, v]) => `<div class="efield"><div class="efname">${esc(n)}</div><div class="efval">${md(v)}</div></div>`).join('')}
     <div class="efoot">${esc(recent).replace(/\n/g, '<br>')}</div></div>`;
 }
@@ -971,7 +1060,7 @@ function renderComponents(rows) {
     if (r.sep) { h += '<div class="v2sep"></div>'; return; }
     if (r.buttons) {
       if (r.buttons.length > 5) errors.push(`row ${ri + 1}: ${r.buttons.length} buttons (max 5)`);
-      h += '<div class="arow">' + r.buttons.map((b, bi) => {
+      h += `<div class="arow${r.grid ? ' grid' : ''}">` + r.buttons.map((b, bi) => {
         if ((b.label || '').length > 80) errors.push(`button "${b.label.slice(0, 20)}…" label over 80 chars`);
         const id = `b${ri}_${bi}`; actions[id] = b.on;
         return `<button class="dbtn ${b.style || 'secondary'}" data-act="${id}" ${b.disabled ? 'disabled' : ''} title="${esc(b.title || '')}">${b.emoji ? `<span class="bemoji">${b.emoji}</span>` : ''}${esc(b.label || '')}</button>`;
@@ -1005,6 +1094,13 @@ function renderComponents(rows) {
 // ── the private panel ─────────────────────────────────────────────
 // Main view = only what you need right now. Details sit behind 📜 My moves / 📖 Rules.
 // Button colours: green = 💥 combo ready · grey = usable · faded = not now · blurple = End turn · red = Forfeit.
+// Moves with a play limit say so on their button: 1/turn (Fortress, Quick Learner, every ⏳ lob move), 1st play (Early Riser).
+const limitTag = d => d.once || (RULES.lobOncePerTurn && d.timing === 'lobbed') ? ' · 1/turn' : d === MOVES.early_riser ? ' · 1st play' : '';
+// 5×5 grid of emoji buttons (Components V2: 5 rows × (1 + 5) = 30 of the 40 components). Row 1 faces the middle.
+function cellGrid(fi, ok, on, sel = null, okStyle = 'primary') {
+  return FIELD_ROWS(fi).map(r => ({ grid:true, buttons:[0,1,2,3,4].map(c => { const i = ix(r, c), can = ok(i);
+    return { emoji:cellEmoji(fi, i, true), title:`${coord(i)}: ${cellShort(fi, i)}`, style: i === sel ? 'success' : can ? okStyle : 'secondary', disabled:!can, on: () => on(i) }; }) }));
+}
 function moveButton(p, id, ctx, lock) {
   const d = MOVES[id];
   const modes = moveModes(p, id, ctx);
@@ -1014,19 +1110,19 @@ function moveButton(p, id, ctx, lock) {
   const cost = d.cost === 'all' ? 'all' : d.cost === 'x' ? 'X' : perkCost(p, d);
   const failP = streakApplies(d) ? streakFail(p, id) : 0;
   return {
-    emoji: modes.combo ? '💥' : d.emoji, label: `${d.name} ${cost}✨${locked ? ' 🔒' : failP ? ` 🔁${Math.round(failP * 100)}%` : ''}`,
+    emoji: modes.combo ? '💥' : d.emoji, label: `${d.name} ${cost}✨${limitTag(d)}${locked ? ' 🔒' : failP ? ` 🔁${Math.round(failP * 100)}%` : ''}`,
     style: modes.combo && can ? 'success' : 'secondary', disabled: !can,
     title: `${d.text}${modes.combo ? ` 💥 Combo: ${d.combo.text}.` : ''}`,
     on: () => usePerk(id),
   };
 }
-const shapeOf = d => d.timing === 'lobbed' ? `⏳ ${({ shared_meal:'King', wild_roll:'King', jackpot:'X', polymath:'X', gold_rush:'Rook' })[Object.keys(MOVES).find(k => MOVES[k] === d)] || 'lob'}` : d.strike ? '⚡ instant' : TAGS[d.tag];
+const shapeOf = d => d.timing === 'lobbed' ? `⏳ ${({ shared_meal:'King', wild_roll:'King', jackpot:'X', polymath:'Puzzle piece', gold_rush:'Rook' })[Object.keys(MOVES).find(k => MOVES[k] === d)] || 'lob'}` : d.strike ? '⚡ instant' : TAGS[d.tag];
 function myMovesText(p, ctx) {
   const lines = p.moves.map(id => {
     const d = MOVES[id], cb = d.combo; const cost = d.cost === 'all' ? 'all' : d.cost === 'x' ? 'X' : perkCost(p, d);
     const ready = moveModes(p, id, ctx).combo; const inSt = p.stance === cb.stance;
     const need = cb.cost === 'all' ? 1 : cb.cost; const st = ready ? '**READY**' : inSt ? (p.charge < need ? `needs ${need}🔸` : 'not usable right now') : `in ${STANCES[cb.stance].emoji} ${STANCES[cb.stance].name}`;
-    return `${d.emoji} **${d.name}** · ${cost}✨ · ${shapeOf(d)} · → ${STANCES[d.st].emoji}\n> ${d.text}\n> 💥 ${st} (${comboCostTxt(cb)}): ${cb.text}`;
+    return `${d.emoji} **${d.name}** · ${cost}✨${limitTag(d)} · ${shapeOf(d)} · → ${STANCES[d.st].emoji}\n> ${d.text}\n> 💥 ${st} (${comboCostTxt(cb)}): ${cb.text}`;
   });
   const h = HEROES[p.trait];
   lines.push(`${h.emoji} **${h.name}** (hero) · ${RULES.heroCost}✨ · → ${STANCES[h.st].emoji}\n> ${h.text} Once per turn.`);
@@ -1043,11 +1139,11 @@ function panelRows() {
     const f = S.players[pick.field];
     const legal = [...pick.legal].sort((a, b) => a - b);
     const shapeTxt = pick.shape && pick.shape !== 'single' ? ` · hits a **${SHAPE_NAME[pick.shape]}** around it` : '';
-    return { content:`🎯 ${pick.prompt}${shapeTxt}\n**${esc(f.name)}'s field** · row 1 faces the middle · columns A→E\n${gridText(pick.field, true)}`, rows:[
-      { select:{ id:'cell', placeholder:`Pick a cell (${legal.length})…`, options: legal.map(i => {
-        const what = f.pos === i ? (pick.field === S.cur ? 'you' : 'their Glorp') : f.towers[i] ? TOWERS[f.towers[i].type].name : f.hazards[i] ? HAZARDS[f.hazards[i].type].name : 'empty';
-        return { emoji:cellEmoji(pick.field, i, true), label:coord(i), desc:what, value:i }; }),
-        on: v => { const r = pick.resolve; pick = null; panel = { mode:'main' }; r(v[0]); } } },
+    const choose = c => { const r = pick.resolve; pick = null; panel = { mode:'main' }; r(c); };
+    return { content:'', rows:[
+      { text:`🎯 ${pick.prompt}${shapeTxt}
+-# **${esc(f.name)}'s field** · row 1 (top) faces the middle · blue = you can pick it` },
+      ...cellGrid(pick.field, i => legal.includes(i), choose),
       { buttons:[{ emoji:'↩️', label:'Back', on: () => { cancelPick(); render(); } }] },
     ] };
   }
@@ -1063,6 +1159,12 @@ function panelRows() {
   }
   const hm = handMax(p);
   if (panel.mode === 'info') return { content:`📜 **Your moves**\n${myMovesText(p, ctx)}`, rows:[{ buttons:[backBtn] }] };
+  if (panel.mode === 'inspect') { const fi = panel.fi != null ? panel.fi : other(S.cur);
+    return { content:'', rows:[
+      { text:`🔍 **Inspect ${fi === S.cur ? 'your' : `${esc(S.players[fi].name)}'s`} field** · tap a cell${panel.sel != null ? `
+${cellInfo(fi, panel.sel)}` : ''}` },
+      ...cellGrid(fi, () => true, i => { panel.sel = i; render(); }, panel.sel, 'secondary'),
+      { buttons:[{ emoji:'🔄', label: fi === S.cur ? `${E().name}'s field` : 'Your field', on: () => { panel = { mode:'inspect', fi:other(fi), sel:null }; render(); } }, backBtn] }] }; }
   if (panel.mode === 'forfeit') return { content:`🏳️ **Forfeit?** ${esc(E().name)} wins the fight (and the bid).`, rows:[{ buttons:[{ emoji:'🏳️', label:'Yes, forfeit', style:'danger', on: forfeit }, backBtn] }] };
   if (panel.mode === 'discard') { const thenEnd = panel.thenEnd; return { content:`🗑️ **Discard cards**${p.hand.length > hm ? ` · you have ${p.hand.length}, the limit is ${hm}: drop at least ${p.hand.length - hm}${thenEnd ? ' to end your turn' : ''}` : ''}`, rows:[
     { select:{ id:'discard', placeholder:'Pick cards to discard…', min: thenEnd ? Math.max(1, p.hand.length - hm) : 1, max:p.hand.length,
@@ -1071,7 +1173,7 @@ function panelRows() {
     { buttons:[backBtn] }] }; }
   // ── main view: Components V2, labelled sections, two phases (🃏 Cards → ⚔️ Moves) ──
   const hero = HEROES[p.trait];
-  const popable = Object.values(p.towers).some(t => popReady(p, t));
+  const popable = Object.values(p.towers).some(t => popReady(p, t)) || myJars(S.cur).length > 0;
   const shiftTo = p.pt.lastTag && p.pt.lastTag !== p.stance ? p.pt.lastTag : null;
   const head = `## Your turn · ✨ ${p.wh}/${cap(p)} · ${stanceShort(p)}`.replace('## ', '**') + '**';
   const warn = [];
@@ -1101,7 +1203,7 @@ function panelRows() {
   if (!canStrike(p)) info.push(`🚫 Can't strike: ${p.pt.noStrike ? 'Meditate' : stTxt(p.stance)}`);
   const armed = { wide:'📏 Wide', discount:'🏷️ Discount', pinpoint:'📍 Pinpoint', spicy:'🌶️ Spicy', hammer:'🔨 Hammer Time', doubleDown:'🃏 Double Down' };
   const on = Object.keys(armed).filter(k => p.pt[k]); if (on.length) info.push(`Armed for your next move: ${on.map(k => armed[k]).join(', ')}`);
-  if (p.pt.jarFill != null) info.push('🫙 Your ⚡ hits this turn go into the Jar.');
+  myJars(S.cur).forEach(j => info.push(`🫙 Your Jar on their ${coord(j.cell)} holds ${j.stored} (🎆 Pop to topple).`));
   return { content:'', rows:[
     { text: head }, ...warn.map(w => ({ text:w })), ...(info.length ? [{ text: info.join('\n') }] : []),
     { text:'Perk moves', small:true },
@@ -1111,7 +1213,7 @@ function panelRows() {
       on: v => { const k = v[0]; const c = CARDS[p.hand[k]]; if (c.cost > p.wh || (c.usable && !c.usable(ctxFor()))) return toast(`Can't play ${c.name} right now.`); playCard(k); } } },
     { text:'Basic actions', small:true },
     { buttons:[
-      { emoji:'👣', label:`Step ${RULES.stepCost}✨`, disabled: lock || p.pt.stepUsed || !canMove(p) || p.wh < RULES.stepCost, title:'Move 1 cell straight. Once per turn.', on: useStep },
+      { emoji:'👣', label:`Step ${RULES.stepCost}✨`, disabled: lock || p.pt.stepUsed || !canMove(p) || p.wh < RULES.stepCost, title:'Move 1 cell straight. One movement per turn: Step OR a movement card/move.', on: useStep },
       { emoji:hero.emoji, label:`${hero.name} ${RULES.heroCost}✨`, disabled: lock || p.pt.heroUsed || p.wh < RULES.heroCost || !canStrike(p), title:hero.text, on: useHero },
       { emoji:shiftTo ? STANCES[shiftTo].emoji : '🧘', label: shiftTo ? `Shift: ${STANCES[shiftTo].name}` : 'Shift', disabled: lock || !shiftTo, title:'Enter the stance of the last move you played. You lose all 🔸.', on: useShift },
       { emoji:'🎆', label:'Pop', disabled: lock || !popable, title:'Cash in a matured tower (it breaks).', on: floopMenu },
@@ -1120,6 +1222,7 @@ function panelRows() {
     { buttons:[
       { emoji:'🗑️', label: p.hand.length > hm ? `Discard (${p.hand.length - hm} over)` : 'Discard', style: p.hand.length > hm ? 'danger' : 'secondary', disabled: lock || !p.hand.length, on: () => { panel = { mode:'discard' }; render(); } },
       { emoji:'📜', label:'My moves', disabled: lock, on: () => { panel = { mode:'info' }; render(); } },
+      { emoji:'🔍', label:'Inspect', disabled: lock, on: () => { panel = { mode:'inspect', sel:null }; render(); } },
       forfeitBtn,
       { emoji:'✅', label:'End turn', style:'primary', disabled: lock, on: () => endTurn(false) },
     ] },
@@ -1162,8 +1265,8 @@ function render() {
 //  It scores every legal play, does the best one, answers its own
 //  prompts, and ends the turn when nothing scores high enough.
 // ════════════════════════════════════════════════════════════════
-const NPC = { on:false, seat:1, running:false };
-const npcTurnNow = () => NPC.on && S && S.winner == null && S.cur === NPC.seat;
+const NPC = { on:false, seats:[1], running:false };
+const npcTurnNow = () => NPC.on && S && S.winner == null && NPC.seats.includes(S.cur);
 const BOT_EXP = { sibling_rivalry:1.6, taunt:1.2, lucky_streak:2, shared_meal:4, jackpot:5.5, wild_roll:3.5, polymath:3, second_helping:1.5, specialist:2.5, gold_rush:0 };
 const botLobs = () => new Set(Object.entries(MOVES).filter(([, m]) => m.timing === 'lobbed').map(([id]) => id));
 const botWarned = (fi, i) => S.lobbed.some(l => l.to === fi && l.cells.includes(i));
@@ -1181,7 +1284,8 @@ function botPickCell() {
       best = legal.includes(f.pos) ? f.pos : legal.sort((a, b) => botDist(a, f.pos) - botDist(b, f.pos))[0];
     }
   } else {
-    if (/move|Step|dash|castle|swap/i.test(pr)) best = legal.sort((a, b) => (botWarned(me, a) - botWarned(me, b)) || (botFreeN(f, b) - botFreeN(f, a)))[0];
+    const bad = i => botWarned(me, i) + (f.hazards[i]?.type === 'mine' ? 2 : 0);
+    if (/move|Step|dash|castle|swap/i.test(pr)) best = legal.sort((a, b) => (bad(a) - bad(b)) || (botFreeN(f, b) - botFreeN(f, a)))[0];
     else if (/Bulwark|wall/.test(pr)) { const [r, c] = rc(f.pos); const front = r > 0 ? ix(r - 1, c) : null; best = legal.includes(front) ? front : legal[0]; }
     else if (/dig/.test(pr)) best = legal.sort((a, b) => botDist(b, f.pos) - botDist(a, f.pos))[0];
     else if (/Sweep/.test(pr)) best = legal.sort((a, b) => botDist(a, f.pos) - botDist(b, f.pos))[0];
@@ -1216,7 +1320,7 @@ function botScoreMove(p, e, id) {
   if (id === 'second_helping' && !p.pt.lastStrike) s = -1;
   if (m.tower) s = r <= 4 ? 5 : 2;
   if (['mentors_glow', 'overclock', 'coin_nose', 'prospector', 'quick_learner', 'treasure_sense', 'chaos_treat'].includes(id)) s = p.wh < cap(p) - 2 ? 3 : 1;
-  if (id === 'overclock' && (p.hp < 10 || p.pt.uses.overclock)) s = -1;
+  if (id === 'overclock' && (p.hp < 13 || p.pt.uses.overclock)) s = -1;
   if (id === 'coin_nose' && !Object.keys(e.towers).length) s = -1;
   if (['midas_touch', 'greedy', 'stonewall'].includes(id)) s = 2.5;
   if (['hearty', 'light_snack'].includes(id)) s = p.hp <= p.maxHp * 0.6 ? 4 : 0.5;
@@ -1238,7 +1342,7 @@ function botScoreCard(p, e, cid) {
   const S_ = { pep:2.5, sugar: p.wh <= 2 ? 2.5 : 0.5, pick: e.wh >= 2 ? 2.5 : 0.5, gofish:2, spy:0.1, windup:2, meditate: p.moves.some(x => MOVES[x].strike) ? 0.8 : 2,
     drain: e.charge >= 2 ? 3 : -1, surge: p.charge >= 2 ? 3 : -1, discount:1, wide:1, spicy: myLobs ? 1.6 : -1, pinpoint: Object.values(e.towers).some(t => t.type === 'bulwark') ? 1.2 : 0.2,
     encore:2, hammer: p.moves.some(x => MOVES[x].tower) ? 1 : -1, shove:1, sticky: RULES.lobLanding === 'end' && myLobs ? 2.5 : 0.4, skip:4, demolish: Object.keys(e.towers).length ? 2.5 : -1,
-    sweep:1, jar:0.4, selloff: r >= 6 ? 1 : -1, breakfast:3, bloom:1, whirlwind:0.2, snackrain: p.hp < e.hp ? 1.5 : 0.3,
+    sweep:1, jar:0.4, rolling_pin: Object.keys(e.towers).length ? 2.2 : 1.2, mine:1.3, selloff: r >= 6 ? 1 : -1, breakfast:3, bloom:1, whirlwind:0.2, snackrain: p.hp < e.hp ? 1.5 : 0.3,
     quake: Object.keys(e.towers).length > Object.keys(p.towers).length + 1 ? 3 : -1 }[cid];
   if (S_ != null) return S_;
   if (c.group === 'Move') return (RULES.lobLanding === 'end' && botWarned(S.cur, p.pos)) ? 6 : -1;
@@ -1258,8 +1362,8 @@ async function npcRun(fast = false) {
       if (!p.pt.heroUsed && p.wh >= RULES.heroCost && canStrike(p)) cands.push(['hero', 1.4, () => useHero()]);
       if (p.pt.lastTag && p.pt.lastTag !== p.stance) cands.push(['shift', (p.pt.lastTag === botWant(p) && (p.charge <= 1 || !p.stance)) ? 3.2 : -1, () => useShift()]);
       if (!p.pt.stepUsed && p.wh >= RULES.stepCost && canMove(p) && ((RULES.lobLanding === 'end' && botWarned(me, p.pos)) || p.boxedAtStart)) cands.push(['step', 7, () => useStep()]);
-      const pops = Object.values(p.towers).filter(t => popReady(p, t));
-      if (pops.length) cands.push(['pop', pops.some(t => (t.type === 'well' && (t.age >= 4 || p.wh <= 2)) || (t.type === 'pantry' && p.hp < p.maxHp * 0.5) || (t.type === 'jar' && t.stored >= 3)) ? 3 : -1, () => floopMenu()]);
+      const pops = Object.values(p.towers).filter(t => popReady(p, t)); const bj = myJars(S.cur);
+      if (pops.length || bj.length) cands.push(['pop', pops.some(t => (t.type === 'well' && (t.age >= 4 || p.wh <= 2)) || (t.type === 'pantry' && p.hp < p.maxHp * 0.5)) || bj.some(j => j.stored >= 3 && shapeCells('rook', j.cell).includes(e.pos)) ? 3 : -1, () => floopMenu()]);
       const best = cands.filter(c => c[1] > 0.9 && !tried.has(c[0])).sort((a, b) => b[1] - a[1])[0];
       if (!best) break;
       tried.add(best[0]);
@@ -1386,7 +1490,7 @@ function setupHTML(seat) {
     <div class="prow"><input id="q${seat}" placeholder="🔎 Search moves, effects, stances…" style="flex:1">
       <select id="s${seat}">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}">Group: ${v.label}</option>`).join('')}</select>
       <label><input type="checkbox" id="only${seat}"> picked only</label>
-      <button id="r${seat}">🎲</button><button id="clr${seat}">✖</button></div>
+      <button id="r${seat}" title="Smart random: always at least one ⚡ strike and one ⏳ lob, at most 2 tower and 2 Whimsy moves">🎲</button><button id="clr${seat}">✖</button></div>
     <div id="list${seat}" class="mlist"></div></div>`;
 }
 function renderPicked(seat) {
@@ -1412,7 +1516,7 @@ function renderList(seat) {
   const full = st.sel.size >= RULES.movesetSize;
   const card = m => `<div class="mcard ${st.sel.has(m.id) ? 'on' : ''} ${full && !st.sel.has(m.id) ? 'dim' : ''}" data-id="${m.id}">
       <div class="mtop"><span class="memo">${m.emoji}</span><b>${m.name}</b><span class="mcost">${costLabel(m)}✨</span></div>
-      <div class="mmeta">${POOLS[m.pool].split(' ')[0]} · ${TAGS[m.tag]} · → ${stTxt(m.st)} · ${PHASES[PHASE[m.id]].split(' (')[0]}</div>
+      <div class="mmeta">${POOLS[m.pool].split(' ')[0]} · ${TAGS[m.tag]} · → ${stTxt(m.st)} · ${PHASES[PHASE[m.id]].split(' (')[0]}${limitTag(m) ? ` · <b>${limitTag(m).slice(3)}</b>` : ''}</div>
       <div class="mtext">${m.text}</div><div class="mcombo">${comboLine(m)}</div></div>`;
   document.getElementById('list' + seat).innerHTML = (ms.length ? '' : '<div class="tag">No moves match.</div>') + keys.map(k => `${k ? `<div class="ghead">${k} <span class="tag">${groups.get(k).length}</span></div>` : ''}<div class="mgrid">${groups.get(k).map(card).join('')}</div>`).join('');
   document.querySelectorAll(`#list${seat} .mcard`).forEach(c => c.onclick = () => {
@@ -1438,7 +1542,7 @@ function wireSide(seat) {
   $('s').onchange = e => { st.sort = e.target.value; renderList(seat); };
   $('only').onchange = e => { st.only = e.target.checked; renderList(seat); };
   $('t').onchange = () => renderPicked(seat);
-  $('r').onclick = () => { st.sel = new Set(shuffle(Object.keys(MOVES)).slice(0, RULES.movesetSize)); renderSide(seat); };
+  $('r').onclick = () => { st.sel = new Set(smartMoveset()); renderSide(seat); };
   $('clr').onclick = () => { st.sel = new Set(); renderSide(seat); };
   $('ld').onchange = e => { const v = e.target.value; if (v === '') return; applyLoadout(seat, loadLoadouts()[+v]); };
   $('lsave').onclick = () => {
@@ -1471,7 +1575,7 @@ function showSetup() {
   el.innerHTML = `<div class="panel" style="grid-column:1/3">Tuning: HP <input id="rHp" type="number" value="${RULES.hp}" style="width:56px"> · Whimsy per turn <input id="rInc" type="number" value="${RULES.income}" style="width:56px"> · Whimsy cap <input id="rCap" type="number" value="${RULES.cap}" style="width:56px"> · Cap grows from <input id="rCapStart" type="number" value="${RULES.capStart}" style="width:56px"> (+1/round) · Cards drawn per turn <input id="rDraw" type="number" value="${RULES.draw}" style="width:56px"> · <label><input id="rStreak" type="checkbox" ${RULES.streak ? 'checked' : ''}> 🔁 Streak rule</label></div>`
     + setupHTML(0) + setupHTML(1) + `<div style="grid-column:1/3;text-align:center"><button class="primary" id="go" style="font-size:16px;padding:10px 24px">⚔️ Start (coin flip for who goes first)</button></div>`;
   refreshLoadoutMenus();
-  [0, 1].forEach(s => { PICK[s].sel = new Set(shuffle(Object.keys(MOVES)).slice(0, RULES.movesetSize)); wireSide(s); });
+  [0, 1].forEach(s => { PICK[s].sel = new Set(smartMoveset()); wireSide(s); });
   document.getElementById('go').onclick = () => {
     RULES.hp = +document.getElementById('rHp').value || 20; RULES.income = +document.getElementById('rInc').value || 2;
     RULES.cap = +document.getElementById('rCap').value || 10; RULES.draw = +document.getElementById('rDraw').value || 3;
@@ -1482,8 +1586,10 @@ function showSetup() {
     BRIDGE.on = document.getElementById('optClaude').checked && location.protocol.startsWith('http');
     if (document.getElementById('optClaude').checked && !BRIDGE.on) { alert('🤖 Claude needs the page opened from the local bridge: run  node bridge/bridge.js  in the Playtest folder, then open http://localhost:8765'); return; }
     if (BRIDGE.on && pl[1].name === 'Kara') pl[1].name = 'Claude';
-    NPC.on = !BRIDGE.on && document.getElementById('optNpc').checked;
+    const bvb = !BRIDGE.on && document.getElementById('optBvB').checked;
+    NPC.on = bvb || (!BRIDGE.on && document.getElementById('optNpc').checked); NPC.seats = bvb ? [0, 1] : [1];
     if (NPC.on && pl[1].name === 'Kara') pl[1].name = 'Botty';
+    if (bvb && pl[0].name === 'You') pl[0].name = 'Bitsy';
     S = { players:pl, cur:rnd(2), turn:1, deck:buildDeck(), discard:[], lobbed:[], arena:null, log:[], winner:null };
     log(`🪙 Coin flip: ${nm(S.cur)} starts. ${pl.map(p => `${p.name} opens in ${stTxt(p.stance)}`).join(', ')}.`);
     el.classList.add('hidden'); document.getElementById('app').classList.remove('hidden');
@@ -1498,7 +1604,7 @@ function showRef() {
     <h2>Turn</h2><p>Start: hazards tick, your stance gains 🔸1 (max 5), +2 Whimsy (cap starts at 5, +1 per round, max 10), towers trigger (and age), draw 3. Then play as much as your Whimsy allows: 5 perk moves, boosters, 👣 Step (once), your hero power (once), 🧘 Shift, 🎆 Pop (cash in a matured tower; it breaks). End turn: ⏳ lobs aimed at you land, so move out of the ⚠️ first.</p>
     <p><b>Field:</b> 5×5 each, cells A1–E5, row 1 faces the middle, Glorps start on C3. <b>Strikes:</b> ⚡ Instant lands now; ⏳ Lobbed is marked ⚠️ and lands at the end of the target's next turn: walk out of it, or defend. Every lob has its own shape (Plus, X, King, Rook…). Strikes smash towers in their cells. A 🛡️ Bulwark in front of your Glorp (same column, closer to row 1) tanks ⚡ strikes.</p>
     <p><b>Stances:</b> one at a time, they stay until used or replaced. Each of your turns in a stance adds 🔸 (max 5). Every perk move and hero power has a <b>tag</b> (→): after playing it you may press 🧘 <b>Shift</b> to enter that stance. ✦ <b>Shift cards</b> do it too. <b>Shifting loses all 🔸.</b> Brace, Mirror, Dodge and Soak end when they trigger.
-    <b>Combos:</b> a move works differently while you're in its combo stance; it costs 1–2🔸, or in a finisher (Siege, Focus, Overcharge) it cashes in all 🔸 (you stay in the stance).</p>
+    <b>Combos:</b> a move works differently while you're in its combo stance; it costs 1–2🔸, or in a finisher (Besieger, Focused, Overcharged) it cashes in all 🔸 (you stay in the stance).</p>
     <p><b>Other:</b> trait affinity (own pool −1✨, min 1), chain bonus (same mechanic twice in a row: +1 Whimsy, once per turn)${RULES.streak ? ', 🔁 Streak (repeating a ⚡ strike perk in one turn: 25/50/75% fizzle)' : ''}. <b>Win:</b> 0 HP, or Bricked (boxed in at the start and end of your turn).</p>
     <h2>Stances (13)</h2><table>${Object.values(STANCES).map(s => `<tr><td>${s.emoji} <b>${s.name}</b></td><td>${s.role}</td><td colspan="3">${s.text}</td></tr>`).join('')}</table>
     <h2 style="margin-top:12px">Perk moves (33)</h2><table><tr><th>Move</th><th>Pool</th><th>✨</th><th>Tag</th><th>Effect · Combo</th></tr>${mv}</table>

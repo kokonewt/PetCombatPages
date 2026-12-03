@@ -1,5 +1,6 @@
 // Bot-vs-bot simulator for combat.html. It runs the page's own NPC bot (npcRun) for both seats.
 //   node bot.js <games> [rule=value ...]     e.g.  node bot.js 600 lobLanding=start hp=30
+// Movesets use the page's smart random (playable decks); add trueRandom=true for fully random movesets.
 // Writes a summary to the console and simout-<landing>-<shape>-<hp>.json next to this file.
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'combat.html'), 'utf8').split('\r').join('');
@@ -11,7 +12,7 @@ global.document = { getElementById: id => els[id] || (els[id] = el()), querySele
 global.location = { protocol:'file:', hash:'', reload(){} };
 global.alert = () => {}; global.confirm = () => true;
 const G = new Function(src + `
-return { get S(){return S}, set S(v){S=v}, newPlayer, startTurn, npcRun, MOVES, OPENERS, HEROES, RULES, shuffle, buildDeck, rnd, rc, ix, inb, KING };`)();
+return { get S(){return S}, set S(v){S=v}, newPlayer, startTurn, npcRun, smartMoveset, MOVES, OPENERS, HEROES, RULES, shuffle, buildDeck, rnd, rc, ix, inb, KING };`)();
 const errors = []; process.on('unhandledRejection', e => errors.push(String(e && e.stack || e)));
 const args = process.argv.slice(2); const N = +args[0] || 200;
 G.RULES.fx = false;
@@ -21,7 +22,7 @@ const stats = { games:0, len:[], moveIn:{}, moveWin:{}, trait:{}, traitWin:{}, t
 (async () => {
   const ids = Object.keys(G.MOVES); const traits = Object.keys(G.HEROES);
   for (let g = 0; g < N; g++) {
-    const pl = [0, 1].map(s => G.newPlayer('P' + s, traits[G.rnd(3)], G.shuffle([...ids]).slice(0, 5), s, G.OPENERS[G.rnd(5)]));
+    const pl = [0, 1].map(s => G.newPlayer('P' + s, traits[G.rnd(3)], (G.RULES.trueRandom ? G.shuffle([...ids]).slice(0, 5) : G.smartMoveset(5)), s, G.OPENERS[G.rnd(5)]));
     G.S = { players:pl, cur:G.rnd(2), turn:1, deck:G.buildDeck(), discard:[], lobbed:[], arena:null, log:[], winner:null };
     const first = G.S.cur;
     G.startTurn();
